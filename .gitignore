@@ -1,3 +1,4 @@
-# Datos en texto plano: NUNCA subir. Solo se publica datos.enc.json (cifrado).
+# Datos en texto plano: NUNCA subir. Solo se publican los .enc.json (cifrados).
 datos.json
+mapa.json
 .DS_Store

@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Mapa Veterinario · Zona Paz</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{
+  --bg:#f5f6f8; --surface:#fff; --surface-2:#f0f3f7; --text:#1b2330; --muted:#5d6878; --line:#dde3ea;
+  --primary:#1f4e79; --accent:#2e75b6; --teal:#00897b; --link:#0b63c4; --shadow:0 2px 12px rgba(16,24,40,.12);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0f141b; --surface:#171e27; --surface-2:#1e2733; --text:#e6ebf1; --muted:#9aa7b6; --line:#2a3542;
+    --primary:#8fc1ee; --accent:#6fb0ee; --teal:#4cc3b4; --link:#7cb8ff; --shadow:0 2px 12px rgba(0,0,0,.5); }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+a{color:var(--link)}
+button{font:inherit}
+.hidden{display:none!important}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:10px;padding:7px 11px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.badge{display:inline-block;font-weight:700;font-size:11.5px;border-radius:6px;padding:2px 7px;color:#fff;background:var(--bc);white-space:nowrap}
+
+/* login */
+#login{min-height:100%;display:grid;place-items:center;padding:16px}
+.login-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:28px;width:100%;max-width:380px}
+.login-card h2{margin:0 0 4px;font-size:20px;color:var(--primary)}
+.login-card p{margin:0 0 18px;color:var(--muted);font-size:14px}
+.login-card input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--text);font-size:16px}
+.login-card .btn{width:100%;margin-top:12px;padding:12px;justify-content:center}
+.err{color:#c62828;font-size:14px;min-height:20px;margin-top:8px}
+
+/* layout */
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr}
+header.top{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--line);z-index:1000}
+header.top h1{font-size:16px;margin:0;flex:1;min-width:0;color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.main{position:relative;display:grid;grid-template-columns:380px 1fr;min-height:0}
+#panel{background:var(--surface);border-right:1px solid var(--line);overflow:auto;padding:14px;min-height:0;min-width:0}
+header.top{min-width:0}
+header.top .btn{flex:none}
+#map{min-height:0;background:#e9edf1;grid-column:2;grid-row:1}
+#panel{grid-column:1;grid-row:1}
+.leaflet-tile-pane{filter:saturate(.55) brightness(1.03)}
+@media (prefers-color-scheme: dark){ .leaflet-tile-pane{filter:saturate(.4) brightness(.7) contrast(1.1)} }
+@media (max-width:760px){
+  .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  #app{grid-template-columns:minmax(0,1fr)}
+  .citem{flex-wrap:wrap}
+  .citem .n{min-width:120px}
+  #map{grid-row:1;grid-column:1}
+  #panel{grid-row:2;grid-column:1;border-right:0;border-top:1px solid var(--line);max-height:46vh;border-radius:16px 16px 0 0;box-shadow:var(--shadow)}
+  #panel.collapsed{max-height:64px;overflow:hidden}
+  header.top .btn span.t{display:none}
+}
+.grab{display:none}
+@media (max-width:760px){ .grab{display:block;width:42px;height:5px;border-radius:3px;background:var(--line);margin:-4px auto 10px;cursor:pointer} }
+
+/* panel content */
+#panel h2{margin:0 0 2px;font-size:19px}
+#panel .sub{color:var(--muted);font-size:13px;margin:0 0 10px}
+.list{display:grid;gap:6px}
+.citem{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);border-left:5px solid var(--rc);background:var(--surface);color:var(--text);border-radius:10px;padding:8px 10px;cursor:pointer}
+.citem:hover{background:var(--surface-2)}
+.citem .n{flex:1;font-weight:600}
+.citem .m{font-size:12px;color:var(--muted)}
+.ctitle{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:12px 0 4px}
+.kv{font-size:13px;color:var(--muted);margin:2px 0}
+.kv b{color:var(--text)}
+.clin{border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin:7px 0;background:var(--surface-2)}
+.clin .hd{display:flex;gap:8px;align-items:flex-start}
+.pin{flex:none;width:24px;height:24px;border-radius:50%;color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.clin .nm{font-weight:700;font-size:14px;cursor:pointer}
+.clin .nm:hover{text-decoration:underline}
+.conn{font-size:13px;margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.conn .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:3px;vertical-align:-1px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.acts a{font-size:12.5px;font-weight:700;text-decoration:none;background:var(--accent);color:#fff;border-radius:7px;padding:4px 8px}
+.toggles{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px}
+.chip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
+.legend{font-size:12px;line-height:1.6}
+.legend .ln{display:inline-flex;align-items:center;gap:4px;margin-right:8px;white-space:nowrap}
+.legend .sw{display:inline-block;width:18px;height:5px;border-radius:3px}
+.legend .sq{display:inline-block;width:12px;height:12px;border-radius:3px;opacity:.8}
+
+/* leaflet */
+.leaflet-container{font:inherit}
+.leaflet-interactive:focus{outline:none}
+.leaflet-popup-content{margin:10px 12px;font-size:13.5px;line-height:1.45}
+.leaflet-popup-content b{font-size:14px}
+.pop-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pop-acts a{font-weight:700;text-decoration:none;background:#2e75b6;color:#fff!important;border-radius:6px;padding:3px 8px;font-size:12.5px}
+.lbl-pin{background:none;border:none}
+.lbl-pin div{width:26px;height:26px;border-radius:50%;color:#fff;font-weight:800;font-size:12.5px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.lbl-step{background:none;border:none}
+.lbl-step div{min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#1f4e79;color:#fff;font-weight:800;font-size:11px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.leaflet-tooltip.st-tip{font-size:12px;padding:3px 6px}
+.map-legend{background:var(--surface);color:var(--text);border-radius:10px;padding:8px 10px;box-shadow:var(--shadow);max-width:230px}
+@media (max-width:760px){ .map-legend{display:none} }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <form class="login-card" id="loginForm" autocomplete="off">
+    <h2>Mapa Veterinario</h2>
+    <p>Zona Paz · Acceso restringido. Ingresa la clave.</p>
+    <label for="pw" class="hidden">Clave</label>
+    <input id="pw" type="password" placeholder="Clave" autocomplete="current-password" required>
+    <button class="btn primary" type="submit" id="go">Entrar</button>
+    <div class="err" id="err" role="alert"></div>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <header class="top">
+    <h1>Mapa Veterinario · Zona Paz</h1>
+    <a class="btn" href="index.html" title="Ver la guía en tarjetas">▤ <span class="t">Guía</span></a>
+    <button class="btn" id="btnHome" type="button" title="Ver todo Santiago">⌂ <span class="t">Todo</span></button>
+    <button class="btn" id="btnOut" type="button">Salir</button>
+  </header>
+  <div class="main">
+    <div id="map" role="application" aria-label="Mapa de comunas, Metro y clínicas"></div>
+    <aside id="panel" aria-live="polite"></aside>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(() => {
+'use strict';
+const SS_KEY = 'rv_pw';
+let D, G, M, K;              // datos, geo, mapa leaflet, cálculos
+const L_ = window.L;
+const layers = {};
+const state = { sel: null, showFull: false };
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => { const r = Math.round(n / 10) * 10; return r.toLocaleString('es-CL'); };
+const dec = v => String(v).replace('.', ',');
+const ssGet = () => { try { return sessionStorage.getItem(SS_KEY); } catch { return null; } };
+const ssSet = v => { try { v == null ? sessionStorage.removeItem(SS_KEY) : sessionStorage.setItem(SS_KEY, v); } catch {} };
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+async function decryptFile(url, pw) {
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) throw new Error('No se pudo cargar ' + url + ' (' + r.status + ')');
+  const e = await r.json();
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(e.salt), iterations: e.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  let plain;
+  try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(e.iv) }, key, b64(e.data)); }
+  catch { throw new Error('Clave incorrecta'); }
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+// ── cálculos (mismos criterios que la guía) ──
+function compute() {
+  const Mt = D.meta, ST = D.estaciones, RK = D.riesgo;
+  const dist = (a, b) => { const R = 6371000, p = x => x * Math.PI / 180; return R * Math.hypot((p(b.lon) - p(a.lon)) * Math.cos(p((a.lat + b.lat) / 2)), p(b.lat) - p(a.lat)); };
+  const walkM = d => d * Mt.factorCalle, walkMin = d => Math.max(1, Math.round(walkM(d) / Mt.metrosPorMinuto));
+  const key = (a, b) => `${a.lat.toFixed(5)},${a.lon.toFixed(5)}|${b.lat.toFixed(5)},${b.lon.toFixed(5)}`;
+  const station = n => ({ nombre: `Metro ${n} (${ST[n].linea})`, short: n, lat: ST[n].lat, lon: ST[n].lon, isStation: true });
+  const nearest = p => { let b = null; for (const [n, s] of Object.entries(ST)) { const d = dist(p, s); if (!b || d < b.d) b = { n, d }; } return b; };
+  const comunaRisk = name => { const d = RK.comunas[name]; return { ...d, ...RK.nivelesComuna.find(l => d.puesto <= l.hastaPuesto) }; };
+  const out = {};
+  for (const c of D.comunas) {
+    const R = comunaRisk(c.comunaCEAD);
+    const ord = c.ruta.map(s => s.clinica);
+    const clin = [...c.clinicas].sort((a, b) => ord.indexOf(a.id) - ord.indexOf(b.id));
+    clin.forEach((x, i) => {
+      x._letter = String.fromCharCode(65 + i);
+      const nb = nearest(x), st = station(nb.n), w = G.rutasPie[key(st, x)];
+      x._st = st;
+      x._walk = w ? { m: w.m, min: w.min, g: w.g, real: true } : { m: walkM(nb.d), min: walkMin(nb.d), real: false };
+      x._near = x._walk.min <= Mt.minutosCercaMetro;
+    });
+    const byId = Object.fromEntries(clin.map(x => [x.id, x]));
+    let prev = station(c.estacionInicio);
+    const legs = [];
+    for (const s of c.ruta) {
+      const d = byId[s.clinica]; if (!d) continue;
+      const straight = walkM(dist(prev, d));
+      const w = G.rutasPie[key(prev, d)];
+      legs.push({ from: prev, dest: d, how: s.indicacion, walking: straight <= 1300, w });
+      prev = d;
+    }
+    out[c.id] = { c, R, clin, legs, start: station(c.estacionInicio) };
+  }
+  return { out, station };
+}
+
+const TYPEC = () => D.tipos;
+const dirUrl = (a, b, mode) => `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lon}&destination=${b.lat},${b.lon}&travelmode=${mode}`;
+const placeUrl = x => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.nombre.replace(/\(.*?\)/g, '') + ', ' + x.direccion)}`;
+const lineColor = ref => (G.lineas.find(l => l.ref === ref) || {}).color || '#666';
+const ll = p => [p[1], p[0]]; // [lon,lat] -> [lat,lon]
+
+// ── mapa base ──
+function buildMap() {
+  M = L_.map('map', { zoomControl: true, preferCanvas: false }).setView([-33.45, -70.66], 11);
+  L_.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Rutas a pie: OSRM',
+  }).addTo(M);
+  M.createPane('comunas').style.zIndex = 350;
+  M.createPane('metro').style.zIndex = 420;
+  M.createPane('rutas').style.zIndex = 430;
+  M.createPane('estaciones').style.zIndex = 440;
+
+  // comunas
+  const guia = Object.fromEntries(D.comunas.map(c => [c.comunaCEAD, c.id]));
+  layers.comunas = {};
+  const all = L_.featureGroup().addTo(M);
+  for (const gc of G.comunas) {
+    const id = guia[gc.nombre];
+    const k = id ? K.out[id] : null;
+    const poly = L_.polygon(gc.anillos.map(r => r.map(ll)), {
+      pane: 'comunas',
+      color: k ? k.R.color : '#8a94a3', weight: k ? 2 : 1, opacity: k ? .9 : .6,
+      fillColor: k ? k.R.color : '#9aa4b2', fillOpacity: k ? .22 : .06,
+      interactive: !!k, className: k ? 'com-sel' : '',
+    }).addTo(all);
+    if (k) {
+      poly.bindTooltip(`<b>${esc(k.c.nombre)}</b> · ${esc(k.R.nombre)}<br>${k.clin.length} clínicas · toca para ver`, { sticky: true });
+      poly.on('click', () => { location.hash = '#' + id; });
+      poly.on('mouseover', () => { if (state.sel !== id) poly.setStyle({ fillOpacity: .4 }); });
+      poly.on('mouseout', () => styleComunas());
+      layers.comunas[id] = poly;
+    } else {
+      poly.bindTooltip(esc(gc.nombre) + ' (fuera de la zona)', { sticky: true, opacity: .8 });
+      poly.options.interactive = true;
+    }
+  }
+  layers.allComunas = all;
+
+  // metro
+  for (const ln of G.lineas) {
+    L_.polyline(ln.segmentos.map(s => s.map(ll)), { pane: 'metro', color: '#fff', weight: 8, opacity: .9, interactive: false }).addTo(M);
+    L_.polyline(ln.segmentos.map(s => s.map(ll)), { pane: 'metro', color: ln.color, weight: 5, opacity: 1 })
+      .bindTooltip('Línea ' + ln.ref.replace('L', ''), { sticky: true }).addTo(M);
+  }
+  for (const s of G.estaciones) {
+    const multi = s.lineas.length > 1;
+    L_.circleMarker([s.lat, s.lon], { pane: 'estaciones', radius: multi ? 6 : 4.5, color: multi ? '#1b2330' : lineColor(s.lineas[0]), weight: 2.5, fillColor: '#fff', fillOpacity: 1 })
+      .bindTooltip(`Metro ${esc(s.nombre)} · ${s.lineas.map(l => l.replace('L', 'L')).join(' / ')}`, { className: 'st-tip', direction: 'top' }).addTo(M);
+  }
+
+  // leyenda
+  const lg = L_.control({ position: 'bottomright' });
+  lg.onAdd = () => { const d = L_.DomUtil.create('div', 'map-legend legend');
+    d.innerHTML = `<div><b>Metro</b></div>${G.lineas.slice().sort((a, b) => a.ref.localeCompare(b.ref, 'es', { numeric: true })).map(l => `<span class="ln"><span class="sw" style="background:${l.color}"></span>${l.ref}</span>`).join('')}
+      <div style="margin-top:4px"><b>Peligrosidad</b></div>${D.riesgo.nivelesComuna.map(l => `<span class="ln"><span class="sq" style="background:${l.color}"></span>${l.nombre}</span>`).join('')}
+      <div style="margin-top:4px"><span class="ln"><span class="sw" style="background:#00897b"></span>a pie ≤${D.meta.minutosCercaMetro} min</span><span class="ln"><span class="sw" style="background:#e36c09"></span>a pie largo</span><span class="ln"><span class="sw" style="background:repeating-linear-gradient(90deg,#666 0 4px,transparent 4px 7px)"></span>bus</span></div>`;
+    L_.DomEvent.disableClickPropagation(d); return d; };
+  lg.addTo(M);
+
+  layers.sel = L_.layerGroup().addTo(M);
+}
+
+function styleComunas() {
+  for (const [id, p] of Object.entries(layers.comunas)) {
+    const k = K.out[id], on = state.sel === id, dim = state.sel && !on;
+    p.setStyle({ weight: on ? 4 : 2, opacity: dim ? .35 : .95, fillOpacity: on ? .08 : dim ? .05 : .22 });
+  }
+}
+
+// ── vistas ──
+function viewHome() {
+  state.sel = null; layers.sel.clearLayers(); styleComunas();
+  const bb = L_.latLngBounds([]);
+  Object.values(layers.comunas).forEach(p => bb.extend(p.getBounds()));
+  if (bb.isValid()) M.flyToBounds(bb, { padding: [20, 20], duration: .6 });
+  const circs = D.circuitos;
+  const items = Object.values(K.out).sort((a, b) => a.c.circuito - b.c.circuito || D.comunas.indexOf(a.c) - D.comunas.indexOf(b.c));
+  let html = `<div class="grab" id="grab"></div><h2>Gran Santiago</h2><p class="sub">Toca una comuna en el mapa o en la lista para ver sus clínicas, el Metro y cómo llegar.</p>`;
+  let cur = null;
+  for (const k of items) {
+    if (k.c.circuito !== cur) { cur = k.c.circuito; html += `<div class="ctitle">${esc(circs[cur])}</div><div class="list">`; }
+    const near = k.clin.filter(x => x._near).length;
+    html += `<button class="citem" style="--rc:${k.R.color}" data-id="${k.c.id}"><span class="n">${esc(k.c.nombre)}</span><span class="m">${k.clin.length} clínicas · ${near} cerca del Metro</span><span class="badge" style="--bc:${k.R.color}">${esc(k.R.nombre)}</span></button>`;
+    const next = items[items.indexOf(k) + 1];
+    if (!next || next.c.circuito !== cur) html += `</div>`;
+  }
+  html += `<p class="sub" style="margin-top:12px">Comunas en gris: fuera de la zona de trabajo (solo referencia).</p>`;
+  $('#panel').innerHTML = html;
+  bindPanel();
+}
+
+function walkStyle(x) { return x._near ? { color: '#00897b', weight: 5, opacity: .95 } : { color: '#e36c09', weight: 4, opacity: .9, dashArray: '2 7', lineCap: 'round' }; }
+
+function viewComuna(id) {
+  const k = K.out[id]; if (!k) { location.hash = ''; return; }
+  state.sel = id; styleComunas(); layers.sel.clearLayers();
+  const T = TYPEC();
+  const g = L_.featureGroup().addTo(layers.sel);
+  const markers = {};
+
+  // conexiones estación → clínica
+  for (const x of k.clin) {
+    const st = x._st;
+    if (x._walk.g) L_.polyline(x._walk.g.map(ll), { pane: 'rutas', ...walkStyle(x) })
+      .bindTooltip(`${esc(st.short)} → ${x._letter}: ${fmt(x._walk.m)} m a pie (~${x._walk.min} min)`, { sticky: true }).addTo(g);
+    else L_.polyline([[st.lat, st.lon], [x.lat, x.lon]], { pane: 'rutas', color: '#666', weight: 3, opacity: .8, dashArray: '6 7' })
+      .bindTooltip(`${esc(st.short)} → ${x._letter}: ≈${dec((x._walk.m / 1000).toFixed(1))} km · conviene bus`, { sticky: true }).addTo(g);
+    // estación resaltada
+    L_.circleMarker([st.lat, st.lon], { pane: 'estaciones', radius: 9, color: '#1b2330', weight: 3, fillColor: '#fff', fillOpacity: 1 })
+      .bindTooltip(`Metro ${esc(st.short)}`, { permanent: true, direction: 'top', offset: [0, -8], className: 'st-tip' }).addTo(g);
+  }
+  // ruta completa (opcional)
+  if (state.showFull) {
+    k.legs.forEach((l, i) => {
+      let line;
+      if (l.walking && l.w) line = L_.polyline(l.w.g.map(ll), { pane: 'rutas', color: '#1f4e79', weight: 4, opacity: .9 });
+      else if (l.walking) line = L_.polyline([[l.from.lat, l.from.lon], [l.dest.lat, l.dest.lon]], { pane: 'rutas', color: '#1f4e79', weight: 4, opacity: .9 });
+      else line = L_.polyline([[l.from.lat, l.from.lon], [l.dest.lat, l.dest.lon]], { pane: 'rutas', color: '#1f4e79', weight: 3, opacity: .85, dashArray: '8 8' });
+      line.bindTooltip(`Tramo ${i + 1}: ${l.walking ? 'a pie' : 'bus / transporte público'}`, { sticky: true }).addTo(g);
+      const mid = l.walking && l.w ? ll(l.w.g[Math.floor(l.w.g.length / 2)]) : [(l.from.lat + l.dest.lat) / 2, (l.from.lon + l.dest.lon) / 2];
+      L_.marker(mid, { pane: 'estaciones', icon: L_.divIcon({ className: 'lbl-step', html: `<div>${i + 1}</div>`, iconSize: [20, 20] }), interactive: false }).addTo(g);
+    });
+  }
+  // pines de clínicas
+  for (const x of k.clin) {
+    const t = T[x.tipo] || { label: x.tipo, color: '#555' };
+    const m = L_.marker([x.lat, x.lon], { pane: 'estaciones', zIndexOffset: 1000, icon: L_.divIcon({ className: 'lbl-pin', html: `<div style="background:${t.color}">${x._letter}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) });
+    m.bindPopup(`<b>${x._letter}. ${esc(x.nombre)}</b><br><span style="color:${t.color};font-weight:700;font-size:12px">${esc(t.label)}</span><br>${esc(x.direccion)}
+      ${x.horario ? `<br>Horario: ${esc(x.horario)}` : ''}${x.telefono ? `<br>Tel: <a href="tel:${esc(x.telefono.replace(/[^+\d]/g, ''))}">${esc(x.telefono)}</a>` : ''}
+      <br><b style="font-size:13px">Desde Metro ${esc(x._st.short)}:</b> ${x._walk.real ? '' : '≈'}${fmt(x._walk.m)} m a pie (~${x._walk.min} min)${x._near ? '' : ' · conviene bus'}
+      <div class="pop-acts"><a href="${dirUrl(x._st, x, x._near ? 'walking' : 'transit')}" target="_blank" rel="noopener">▶ Ruta desde el Metro</a><a href="${placeUrl(x)}" target="_blank" rel="noopener">Ver en Google Maps</a></div>`, { maxWidth: 280 });
+    m.addTo(g); markers[x.id] = m; g.addLayer(m);
+  }
+  layers.markers = markers;
+  const b = L_.latLngBounds([]);
+  k.clin.forEach(x => { b.extend([x.lat, x.lon]); b.extend([x._st.lat, x._st.lon]); });
+  if (state.showFull) b.extend([k.start.lat, k.start.lon]);
+  if (b.isValid()) M.flyToBounds(b, { padding: [30, 30], duration: .7, maxZoom: 16 });
+
+  // panel
+  const nearN = k.clin.filter(x => x._near).length;
+  let html = `<div class="grab" id="grab"></div>
+    <button class="btn" id="back" type="button">← Todas las comunas</button>
+    <h2 style="margin-top:10px">${esc(k.c.nombre)}</h2>
+    <p class="sub">${esc(D.circuitos[k.c.circuito])}</p>
+    <div class="kv">Peligrosidad: <span class="badge" style="--bc:${k.R.color}">${esc(k.R.nombre)}</span> · ${k.R.robosViolentos.toLocaleString('es-CL')} robos violentos / 100 mil hab.</div>
+    <div class="kv"><b>${k.clin.length}</b> clínicas · <b>${nearN}</b> a ≤${D.meta.minutosCercaMetro} min a pie del Metro</div>
+    <div class="toggles"><button class="chip" id="tFull" aria-pressed="${state.showFull}">Mostrar ruta completa numerada</button>
+      <a class="chip" href="index.html#c/${esc(id)}">Ver guía paso a paso ↗</a></div>
+    <div class="legend"><span class="ln"><span class="sw" style="background:#00897b"></span>a pie ≤${D.meta.minutosCercaMetro} min</span><span class="ln"><span class="sw" style="background:#e36c09"></span>a pie largo</span><span class="ln"><span class="sw" style="background:repeating-linear-gradient(90deg,#666 0 4px,transparent 4px 7px)"></span>conviene bus</span></div>`;
+  for (const x of k.clin) {
+    const t = T[x.tipo] || { label: x.tipo, color: '#555' };
+    const lines = (G.estaciones.find(s => s.nombre === x._st.short) || { lineas: [] }).lineas;
+    html += `<div class="clin"><div class="hd"><div class="pin" style="background:${t.color}">${x._letter}</div><div>
+      <div class="nm" data-pin="${esc(x.id)}">${esc(x.nombre)}</div>
+      <div class="kv">${esc(x.direccion)}</div>
+      <div class="conn">${lines.map(l => `<span><span class="dot" style="background:${lineColor(l)}"></span>${l}</span>`).join('')}
+        <span>Metro <b>${esc(x._st.short)}</b> → ${x._walk.real ? '' : '≈'}${fmt(x._walk.m)} m (~${x._walk.min} min)</span>
+        ${x._near ? '<span class="badge" style="--bc:#00897b">CERCA DEL METRO</span>' : '<span class="badge" style="--bc:#7a7a7a">CONVIENE BUS</span>'}</div>
+      <div class="acts"><a href="${dirUrl(x._st, x, x._near ? 'walking' : 'transit')}" target="_blank" rel="noopener">▶ Ruta desde el Metro</a><a href="${placeUrl(x)}" target="_blank" rel="noopener">Google Maps</a></div>
+    </div></div></div>`;
+  }
+  html += `<p class="sub" style="margin-top:10px">Las líneas verdes y naranjas siguen las calles reales (OpenStreetMap). Las grises punteadas son solo la dirección: para esos tramos usa el botón de Google Maps, que muestra el bus.</p>`;
+  $('#panel').innerHTML = html;
+  $('#panel').classList.remove('collapsed');
+  bindPanel();
+  $('#back').onclick = () => { location.hash = ''; };
+  $('#tFull').onclick = () => { state.showFull = !state.showFull; viewComuna(id); };
+  document.querySelectorAll('[data-pin]').forEach(el => el.onclick = () => {
+    const m = layers.markers[el.dataset.pin]; M.flyTo(m.getLatLng(), Math.max(M.getZoom(), 16), { duration: .5 }); setTimeout(() => m.openPopup(), 550);
+    if (matchMedia('(max-width:760px)').matches) $('#panel').classList.add('collapsed');
+  });
+}
+
+function bindPanel() {
+  document.querySelectorAll('.citem').forEach(b => b.onclick = () => { location.hash = '#' + b.dataset.id; });
+  const gr = $('#grab'); if (gr) gr.onclick = () => $('#panel').classList.toggle('collapsed');
+}
+
+function route() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  if (id && K.out[id]) viewComuna(id); else viewHome();
+  setTimeout(() => M.invalidateSize(), 50);
+}
+
+async function enter(pw, silent) {
+  $('#go').disabled = true; $('#err').textContent = silent ? '' : 'Verificando…';
+  try {
+    if (!L_) throw new Error('No se pudo cargar la librería del mapa (revisa la conexión)');
+    [D, G] = await Promise.all([decryptFile('datos.enc.json', pw), decryptFile('mapa.enc.json', pw)]);
+    K = compute();
+    ssSet(pw);
+    $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+    if (!M) buildMap();
+    route();
+  } catch (e) {
+    console.error(e);
+    if (D && G && K) { $('#panel').innerHTML = '<p class="err">Error al mostrar el mapa: ' + esc(e.message) + '</p>'; return; }
+    ssSet(null);
+    $('#err').textContent = silent ? '' : (location.protocol === 'file:' ? 'Abre la página desde un servidor (GitHub Pages o servidor local).' : e.message);
+  } finally { $('#go').disabled = false; }
+}
+
+$('#loginForm').onsubmit = e => { e.preventDefault(); enter($('#pw').value); };
+$('#btnOut').onclick = () => { ssSet(null); location.hash = ''; location.reload(); };
+$('#btnHome').onclick = () => { if (location.hash) location.hash = ''; else viewHome(); };
+window.addEventListener('hashchange', () => { if (K) route(); });
+const saved = ssGet(); if (saved) enter(saved, true); else $('#pw').focus();
+})();
+</script>
+</body>
+</html>
