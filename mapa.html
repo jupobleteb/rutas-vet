@@ -100,6 +100,14 @@ header.top .btn{flex:none}
 .lbl-step{background:none;border:none}
 .lbl-step div{min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#1f4e79;color:#fff;font-weight:800;font-size:11px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .leaflet-tooltip.st-tip{font-size:12px;padding:3px 6px}
+.lbl-bus,.lbl-stop{background:none;border:none}
+.lbl-bus div{display:inline-block;color:#fff;font-weight:800;font-size:12px;border-radius:7px;padding:2px 7px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);white-space:nowrap;transform:translate(-50%,-50%)}
+.lbl-stop div{display:inline-block;background:#fff;color:#1b2330;font-weight:800;font-size:11px;border:3px solid;border-radius:6px;padding:0 4px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4);transform:translate(-50%,-50%)}
+.bus{margin-top:6px;border-left:4px solid var(--bc,#888);background:var(--surface);border-radius:8px;padding:6px 8px;font-size:13px}
+.bus.none{border-left-color:#999;color:var(--muted)}
+.bus .bchip{display:inline-block;color:#fff;font-weight:800;border-radius:6px;padding:0 6px}
+.bus .bstep{margin-top:3px}
+.bus .muted{color:var(--muted)}
 .map-legend{background:var(--surface);color:var(--text);border-radius:10px;padding:8px 10px;box-shadow:var(--shadow);max-width:230px}
 @media (max-width:760px){ .map-legend{display:none} }
 </style>
@@ -180,6 +188,7 @@ function compute() {
       x._st = st;
       x._walk = w ? { m: w.m, min: w.min, g: w.g, real: true } : { m: walkM(nb.d), min: walkMin(nb.d), real: false };
       x._near = x._walk.min <= Mt.minutosCercaMetro;
+      x._bus = x._near ? null : ((G.micros || {})[key(st, x)] || null);
     });
     const byId = Object.fromEntries(clin.map(x => [x.id, x]));
     let prev = station(c.estacionInicio);
@@ -188,7 +197,7 @@ function compute() {
       const d = byId[s.clinica]; if (!d) continue;
       const straight = walkM(dist(prev, d));
       const w = G.rutasPie[key(prev, d)];
-      legs.push({ from: prev, dest: d, how: s.indicacion, walking: straight <= 1300, w });
+      legs.push({ from: prev, dest: d, how: s.indicacion, walking: straight <= 1300, w, bus: straight <= 1300 ? null : ((G.micros || {})[key(prev, d)] || null) });
       prev = d;
     }
     out[c.id] = { c, R, clin, legs, start: station(c.estacionInicio) };
@@ -206,7 +215,7 @@ const ll = p => [p[1], p[0]]; // [lon,lat] -> [lat,lon]
 function buildMap() {
   M = L_.map('map', { zoomControl: true, preferCanvas: false }).setView([-33.45, -70.66], 11);
   L_.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Rutas a pie: OSRM',
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Rutas a pie: OSRM · Micros: GTFS Red/DTPM',
   }).addTo(M);
   M.createPane('comunas').style.zIndex = 350;
   M.createPane('metro').style.zIndex = 420;
@@ -256,7 +265,7 @@ function buildMap() {
   lg.onAdd = () => { const d = L_.DomUtil.create('div', 'map-legend legend');
     d.innerHTML = `<div><b>Metro</b></div>${G.lineas.slice().sort((a, b) => a.ref.localeCompare(b.ref, 'es', { numeric: true })).map(l => `<span class="ln"><span class="sw" style="background:${l.color}"></span>${l.ref}</span>`).join('')}
       <div style="margin-top:4px"><b>Peligrosidad</b></div>${D.riesgo.nivelesComuna.map(l => `<span class="ln"><span class="sq" style="background:${l.color}"></span>${l.nombre}</span>`).join('')}
-      <div style="margin-top:4px"><span class="ln"><span class="sw" style="background:#00897b"></span>a pie ≤${D.meta.minutosCercaMetro} min</span><span class="ln"><span class="sw" style="background:#e36c09"></span>a pie largo</span><span class="ln"><span class="sw" style="background:repeating-linear-gradient(90deg,#666 0 4px,transparent 4px 7px)"></span>bus</span></div>`;
+      <div style="margin-top:4px"><span class="ln"><span class="sw" style="background:#00897b"></span>a pie ≤${D.meta.minutosCercaMetro} min</span><span class="ln"><span class="sw" style="background:#e36c09"></span>a pie largo</span><span class="ln"><span class="sw" style="background:#af2b1e"></span>micro (recorrido real)</span><span class="ln">▲▼ paradero</span><span class="ln"><span class="sw" style="background:repeating-linear-gradient(90deg,#666 0 4px,transparent 4px 7px)"></span>sin micro directa</span></div>`;
     L_.DomEvent.disableClickPropagation(d); return d; };
   lg.addTo(M);
 
@@ -266,7 +275,7 @@ function buildMap() {
 function styleComunas() {
   for (const [id, p] of Object.entries(layers.comunas)) {
     const k = K.out[id], on = state.sel === id, dim = state.sel && !on;
-    p.setStyle({ weight: on ? 4 : 2, opacity: dim ? .35 : .95, fillOpacity: on ? .08 : dim ? .05 : .22 });
+    p.setStyle({ weight: on ? 2.5 : 2, opacity: dim ? .35 : on ? .8 : .95, dashArray: on ? '7 6' : null, fillOpacity: on ? .06 : dim ? .05 : .22 });
   }
 }
 
@@ -292,6 +301,39 @@ function viewHome() {
   bindPanel();
 }
 
+// ── micro: caminata al paradero + recorrido real + paraderos ──
+const busOk = b => b && !b.sinDirecta;
+function stopPopup(p, b, sube) {
+  return `<b>Paradero ${esc(p.codigo)}</b><br>${esc(p.nombre)}<br>` + (sube
+    ? `<b>Sube a la micro <span style="color:${b.color}">${esc(b.ruta)}</span></b> hacia ${esc(b.hacia)}<br>Pasa cada ~${b.frecuenciaMin} min (día hábil, media mañana) · ${b.paradas} paradas`
+    : `<b>Bájate aquí</b> (micro ${esc(b.ruta)}) y camina ${fmt(b.pie2.m)} m hasta la clínica`) +
+    `<div class="pop-acts"><a href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}" target="_blank" rel="noopener">Ver paradero en Google Maps</a></div>`;
+}
+function drawBus(g, b, from, to, stepColor) {
+  const walkLine = (geo, a, z) => L_.polyline(geo ? geo.map(ll) : [[a.lat, a.lon], [z.lat, z.lon]], { pane: 'rutas', color: stepColor || '#00897b', weight: 4, opacity: .95, dashArray: '1 7', lineCap: 'round' });
+  walkLine(b.pie1.g, from, b.sube).bindTooltip(`A pie al paradero ${esc(b.sube.codigo)}: ${fmt(b.pie1.m)} m`, { sticky: true }).addTo(g);
+  L_.polyline(b.trazado.map(ll), { pane: 'rutas', color: '#fff', weight: 9, opacity: .9, interactive: false }).addTo(g);
+  L_.polyline(b.trazado.map(ll), { pane: 'rutas', color: b.color, weight: 5.5, opacity: 1 })
+    .bindTooltip(`Micro ${esc(b.ruta)} hacia ${esc(b.hacia)} · ${b.paradas} paradas · ${dec((b.viajeM / 1000).toFixed(1))} km`, { sticky: true }).addTo(g);
+  walkLine(b.pie2.g, b.baja, to).bindTooltip(`A pie desde el paradero ${esc(b.baja.codigo)}: ${fmt(b.pie2.m)} m`, { sticky: true }).addTo(g);
+  const mid = b.trazado[Math.floor(b.trazado.length / 2)];
+  L_.marker(ll(mid), { pane: 'estaciones', interactive: false, icon: L_.divIcon({ className: 'lbl-bus', html: `<div style="background:${b.color}">🚌 ${esc(b.ruta)}</div>`, iconSize: null }) }).addTo(g);
+  const sm = (p, sube) => L_.marker([p.lat, p.lon], { pane: 'estaciones', zIndexOffset: 500, icon: L_.divIcon({ className: 'lbl-stop', html: `<div style="border-color:${b.color}">${sube ? '▲' : '▼'} ${esc(p.codigo)}</div>`, iconSize: null, iconAnchor: [0, 10] }) })
+    .bindPopup(stopPopup(p, b, sube), { maxWidth: 260 }).addTo(g);
+  return { sube: sm(b.sube, true), baja: sm(b.baja, false) };
+}
+function busHtml(b, from, to, id) {
+  if (!b) return '';
+  if (b.sinDirecta) return `<div class="bus none">🚌 No hay micro directa: requiere combinación. <a href="${dirUrl(from, to, 'transit')}" target="_blank" rel="noopener">Ver opciones en Google Maps</a></div>`;
+  return `<div class="bus" style="--bc:${b.color}">
+    <div><span class="bchip" style="background:${b.color}">🚌 ${esc(b.ruta)}</span> hacia <b>${esc(b.hacia)}</b> · cada ~${b.frecuenciaMin} min · ~${b.totalMin} min en total</div>
+    <div class="bstep">1. Camina ${fmt(b.pie1.m)} m al paradero <a href="#" data-stop="${esc(id)}|s"><b>${esc(b.sube.codigo)}</b></a> · ${esc(b.sube.nombre)}</div>
+    <div class="bstep">2. Viaja ${b.paradas} paradas (${dec((b.viajeM / 1000).toFixed(1))} km, ~${b.viajeMin} min)</div>
+    <div class="bstep">3. Bájate en <a href="#" data-stop="${esc(id)}|b"><b>${esc(b.baja.codigo)}</b></a> · ${esc(b.baja.nombre)} y camina ${fmt(b.pie2.m)} m</div>
+    ${b.alternativas.length ? `<div class="bstep muted">También sirven: ${b.alternativas.map(a => `${esc(a.ruta)} (${esc(a.sube)}→${esc(a.baja)})`).join(', ')}</div>` : ''}
+  </div>`;
+}
+
 function walkStyle(x) { return x._near ? { color: '#00897b', weight: 5, opacity: .95 } : { color: '#e36c09', weight: 4, opacity: .9, dashArray: '2 7', lineCap: 'round' }; }
 
 function viewComuna(id) {
@@ -300,11 +342,14 @@ function viewComuna(id) {
   const T = TYPEC();
   const g = L_.featureGroup().addTo(layers.sel);
   const markers = {};
+  const stopM = {};
 
   // conexiones estación → clínica
   for (const x of k.clin) {
     const st = x._st;
-    if (x._walk.g) L_.polyline(x._walk.g.map(ll), { pane: 'rutas', ...walkStyle(x) })
+    if (state.showFull) { /* en modo ruta completa solo se dibuja el recorrido numerado */ }
+    else if (busOk(x._bus)) { const s = drawBus(g, x._bus, st, x); stopM[x.id + '|s'] = s.sube; stopM[x.id + '|b'] = s.baja; }
+    else if (x._walk.g) L_.polyline(x._walk.g.map(ll), { pane: 'rutas', ...walkStyle(x) })
       .bindTooltip(`${esc(st.short)} → ${x._letter}: ${fmt(x._walk.m)} m a pie (~${x._walk.min} min)`, { sticky: true }).addTo(g);
     else L_.polyline([[st.lat, st.lon], [x.lat, x.lon]], { pane: 'rutas', color: '#666', weight: 3, opacity: .8, dashArray: '6 7' })
       .bindTooltip(`${esc(st.short)} → ${x._letter}: ≈${dec((x._walk.m / 1000).toFixed(1))} km · conviene bus`, { sticky: true }).addTo(g);
@@ -318,9 +363,10 @@ function viewComuna(id) {
       let line;
       if (l.walking && l.w) line = L_.polyline(l.w.g.map(ll), { pane: 'rutas', color: '#1f4e79', weight: 4, opacity: .9 });
       else if (l.walking) line = L_.polyline([[l.from.lat, l.from.lon], [l.dest.lat, l.dest.lon]], { pane: 'rutas', color: '#1f4e79', weight: 4, opacity: .9 });
+      else if (busOk(l.bus)) { const s = drawBus(g, l.bus, l.from, l.dest, '#1f4e79'); stopM['leg' + i + '|s'] = s.sube; stopM['leg' + i + '|b'] = s.baja; line = null; }
       else line = L_.polyline([[l.from.lat, l.from.lon], [l.dest.lat, l.dest.lon]], { pane: 'rutas', color: '#1f4e79', weight: 3, opacity: .85, dashArray: '8 8' });
-      line.bindTooltip(`Tramo ${i + 1}: ${l.walking ? 'a pie' : 'bus / transporte público'}`, { sticky: true }).addTo(g);
-      const mid = l.walking && l.w ? ll(l.w.g[Math.floor(l.w.g.length / 2)]) : [(l.from.lat + l.dest.lat) / 2, (l.from.lon + l.dest.lon) / 2];
+      if (line) line.bindTooltip(`Tramo ${i + 1}: ${l.walking ? 'a pie' : 'sin micro directa (ver Google Maps)'}`, { sticky: true }).addTo(g);
+      const mid = l.walking && l.w ? ll(l.w.g[Math.floor(l.w.g.length / 2)]) : busOk(l.bus) ? ll(l.bus.trazado[Math.floor(l.bus.trazado.length / 3)]) : [(l.from.lat + l.dest.lat) / 2, (l.from.lon + l.dest.lon) / 2];
       L_.marker(mid, { pane: 'estaciones', icon: L_.divIcon({ className: 'lbl-step', html: `<div>${i + 1}</div>`, iconSize: [20, 20] }), interactive: false }).addTo(g);
     });
   }
@@ -350,7 +396,7 @@ function viewComuna(id) {
     <div class="kv"><b>${k.clin.length}</b> clínicas · <b>${nearN}</b> a ≤${D.meta.minutosCercaMetro} min a pie del Metro</div>
     <div class="toggles"><button class="chip" id="tFull" aria-pressed="${state.showFull}">Mostrar ruta completa numerada</button>
       <a class="chip" href="index.html#c/${esc(id)}">Ver guía paso a paso ↗</a></div>
-    <div class="legend"><span class="ln"><span class="sw" style="background:#00897b"></span>a pie ≤${D.meta.minutosCercaMetro} min</span><span class="ln"><span class="sw" style="background:#e36c09"></span>a pie largo</span><span class="ln"><span class="sw" style="background:repeating-linear-gradient(90deg,#666 0 4px,transparent 4px 7px)"></span>conviene bus</span></div>`;
+    <div class="legend"><span class="ln"><span class="sw" style="background:#00897b"></span>a pie ≤${D.meta.minutosCercaMetro} min</span><span class="ln"><span class="sw" style="background:#e36c09"></span>a pie largo</span><span class="ln"><span class="sw" style="background:#af2b1e"></span>🚌 micro</span><span class="ln">▲ sube ▼ baja</span><span class="ln"><span class="sw" style="background:repeating-linear-gradient(90deg,#666 0 4px,transparent 4px 7px)"></span>sin micro directa</span></div>`;
   for (const x of k.clin) {
     const t = T[x.tipo] || { label: x.tipo, color: '#555' };
     const lines = (G.estaciones.find(s => s.nombre === x._st.short) || { lineas: [] }).lineas;
@@ -359,16 +405,30 @@ function viewComuna(id) {
       <div class="kv">${esc(x.direccion)}</div>
       <div class="conn">${lines.map(l => `<span><span class="dot" style="background:${lineColor(l)}"></span>${l}</span>`).join('')}
         <span>Metro <b>${esc(x._st.short)}</b> → ${x._walk.real ? '' : '≈'}${fmt(x._walk.m)} m (~${x._walk.min} min)</span>
-        ${x._near ? '<span class="badge" style="--bc:#00897b">CERCA DEL METRO</span>' : '<span class="badge" style="--bc:#7a7a7a">CONVIENE BUS</span>'}</div>
+        ${x._near ? '<span class="badge" style="--bc:#00897b">CERCA DEL METRO</span>' : '<span class="badge" style="--bc:#7a7a7a">CONVIENE MICRO</span>'}</div>
+      ${busHtml(x._bus, x._st, x, x.id)}
       <div class="acts"><a href="${dirUrl(x._st, x, x._near ? 'walking' : 'transit')}" target="_blank" rel="noopener">▶ Ruta desde el Metro</a><a href="${placeUrl(x)}" target="_blank" rel="noopener">Google Maps</a></div>
     </div></div></div>`;
   }
-  html += `<p class="sub" style="margin-top:10px">Las líneas verdes y naranjas siguen las calles reales (OpenStreetMap). Las grises punteadas son solo la dirección: para esos tramos usa el botón de Google Maps, que muestra el bus.</p>`;
+  if (state.showFull) {
+    const busLegs = k.legs.map((l, i) => [l, i]).filter(([l]) => !l.walking);
+    if (busLegs.length) {
+      html += `<div class="ctitle">Tramos en micro de la ruta completa</div>`;
+      busLegs.forEach(([l, i]) => { html += `<div class="clin"><div class="nm">Tramo ${i + 1}: ${l.from.isStation ? esc(l.from.nombre) : l.from._letter + '. ' + esc(l.from.nombre)} → ${l.dest._letter}. ${esc(l.dest.nombre)}</div>${busHtml(l.bus || { sinDirecta: true }, l.from, l.dest, 'leg' + i)}</div>`; });
+    }
+  }
+  html += `<p class="sub" style="margin-top:10px">Líneas verdes y naranjas: caminatas por calles reales (OpenStreetMap). Líneas de color con 🚌: recorrido real de la micro, con paradero de subida ▲ y de bajada ▼ (${esc(G.fuenteMicros || 'GTFS Red')}). Gris punteado: sin micro directa, usa Google Maps.</p>`;
   $('#panel').innerHTML = html;
   $('#panel').classList.remove('collapsed');
   bindPanel();
   $('#back').onclick = () => { location.hash = ''; };
   $('#tFull').onclick = () => { state.showFull = !state.showFull; viewComuna(id); };
+  document.querySelectorAll('[data-stop]').forEach(el => el.onclick = e => {
+    e.preventDefault();
+    const m = stopM[el.dataset.stop]; if (!m) return;
+    M.flyTo(m.getLatLng(), Math.max(M.getZoom(), 17), { duration: .5 }); setTimeout(() => m.openPopup(), 550);
+    if (matchMedia('(max-width:760px)').matches) $('#panel').classList.add('collapsed');
+  });
   document.querySelectorAll('[data-pin]').forEach(el => el.onclick = () => {
     const m = layers.markers[el.dataset.pin]; M.flyTo(m.getLatLng(), Math.max(M.getZoom(), 16), { duration: .5 }); setTimeout(() => m.openPopup(), 550);
     if (matchMedia('(max-width:760px)').matches) $('#panel').classList.add('collapsed');
