@@ -108,6 +108,12 @@ header.top .btn{flex:none}
 .bus .bchip{display:inline-block;color:#fff;font-weight:800;border-radius:6px;padding:0 6px}
 .bus .bstep{margin-top:3px}
 .bus .muted{color:var(--muted)}
+.clin.focused{outline:3px solid var(--accent);outline-offset:-1px}
+.clin.clickable{cursor:pointer;transition:background .15s}
+.clin.clickable:hover{background:var(--surface)}
+.clin.active{box-shadow:0 0 0 2px var(--teal) inset}
+.focusbar{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;margin:8px 0;font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.focusbtn{font-size:12.5px;font-weight:700;border:1px solid var(--accent);background:var(--surface);color:var(--accent);border-radius:7px;padding:3px 8px;cursor:pointer}
 .map-legend{background:var(--surface);color:var(--text);border-radius:10px;padding:8px 10px;box-shadow:var(--shadow);max-width:230px}
 @media (max-width:760px){ .map-legend{display:none} }
 </style>
@@ -146,7 +152,7 @@ const SS_KEY = 'rv_pw';
 let D, G, M, K;              // datos, geo, mapa leaflet, cálculos
 const L_ = window.L;
 const layers = {};
-const state = { sel: null, showFull: false };
+const state = { sel: null, showFull: false, focus: null };
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -303,9 +309,14 @@ function viewHome() {
 
 // ── micro: caminata al paradero + recorrido real + paraderos ──
 const busOk = b => b && !b.sinDirecta;
+// colores distintos por micro dentro de la comuna (no se confunden con los del Metro)
+const BUS_PALETTE = ['#d81b60', '#00838f', '#ef6c00', '#5e35b1', '#6d4c41', '#c0ca33', '#1e88e5', '#43a047', '#f4511e', '#8e24aa'];
+const BUSC = new Map();
+const bc = b => BUSC.get(b.ruta) || b.color;
+function assignBusColors(list) { BUSC.clear(); for (const b of list) if (busOk(b) && !BUSC.has(b.ruta)) BUSC.set(b.ruta, BUS_PALETTE[BUSC.size % BUS_PALETTE.length]); }
 function stopPopup(p, b, sube) {
   return `<b>Paradero ${esc(p.codigo)}</b><br>${esc(p.nombre)}<br>` + (sube
-    ? `<b>Sube a la micro <span style="color:${b.color}">${esc(b.ruta)}</span></b> hacia ${esc(b.hacia)}<br>Pasa cada ~${b.frecuenciaMin} min (día hábil, media mañana) · ${b.paradas} paradas`
+    ? `<b>Sube a la micro <span style="color:${bc(b)}">${esc(b.ruta)}</span></b> hacia ${esc(b.hacia)}<br>Pasa cada ~${b.frecuenciaMin} min (día hábil, media mañana) · ${b.paradas} paradas`
     : `<b>Bájate aquí</b> (micro ${esc(b.ruta)}) y camina ${fmt(b.pie2.m)} m hasta la clínica`) +
     `<div class="pop-acts"><a href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}" target="_blank" rel="noopener">Ver paradero en Google Maps</a></div>`;
 }
@@ -313,20 +324,20 @@ function drawBus(g, b, from, to, stepColor) {
   const walkLine = (geo, a, z) => L_.polyline(geo ? geo.map(ll) : [[a.lat, a.lon], [z.lat, z.lon]], { pane: 'rutas', color: stepColor || '#00897b', weight: 4, opacity: .95, dashArray: '1 7', lineCap: 'round' });
   walkLine(b.pie1.g, from, b.sube).bindTooltip(`A pie al paradero ${esc(b.sube.codigo)}: ${fmt(b.pie1.m)} m`, { sticky: true }).addTo(g);
   L_.polyline(b.trazado.map(ll), { pane: 'rutas', color: '#fff', weight: 9, opacity: .9, interactive: false }).addTo(g);
-  L_.polyline(b.trazado.map(ll), { pane: 'rutas', color: b.color, weight: 5.5, opacity: 1 })
+  L_.polyline(b.trazado.map(ll), { pane: 'rutas', color: bc(b), weight: 5.5, opacity: 1 })
     .bindTooltip(`Micro ${esc(b.ruta)} hacia ${esc(b.hacia)} · ${b.paradas} paradas · ${dec((b.viajeM / 1000).toFixed(1))} km`, { sticky: true }).addTo(g);
   walkLine(b.pie2.g, b.baja, to).bindTooltip(`A pie desde el paradero ${esc(b.baja.codigo)}: ${fmt(b.pie2.m)} m`, { sticky: true }).addTo(g);
   const mid = b.trazado[Math.floor(b.trazado.length / 2)];
-  L_.marker(ll(mid), { pane: 'estaciones', interactive: false, icon: L_.divIcon({ className: 'lbl-bus', html: `<div style="background:${b.color}">🚌 ${esc(b.ruta)}</div>`, iconSize: null }) }).addTo(g);
-  const sm = (p, sube) => L_.marker([p.lat, p.lon], { pane: 'estaciones', zIndexOffset: 500, icon: L_.divIcon({ className: 'lbl-stop', html: `<div style="border-color:${b.color}">${sube ? '▲' : '▼'} ${esc(p.codigo)}</div>`, iconSize: null, iconAnchor: [0, 10] }) })
+  L_.marker(ll(mid), { pane: 'estaciones', interactive: false, icon: L_.divIcon({ className: 'lbl-bus', html: `<div style="background:${bc(b)}">🚌 ${esc(b.ruta)}</div>`, iconSize: null }) }).addTo(g);
+  const sm = (p, sube) => L_.marker([p.lat, p.lon], { pane: 'estaciones', zIndexOffset: 500, icon: L_.divIcon({ className: 'lbl-stop', html: `<div style="border-color:${bc(b)}">${sube ? '▲' : '▼'} ${esc(p.codigo)}</div>`, iconSize: null, iconAnchor: [0, 10] }) })
     .bindPopup(stopPopup(p, b, sube), { maxWidth: 260 }).addTo(g);
   return { sube: sm(b.sube, true), baja: sm(b.baja, false) };
 }
 function busHtml(b, from, to, id) {
   if (!b) return '';
   if (b.sinDirecta) return `<div class="bus none">🚌 No hay micro directa: requiere combinación. <a href="${dirUrl(from, to, 'transit')}" target="_blank" rel="noopener">Ver opciones en Google Maps</a></div>`;
-  return `<div class="bus" style="--bc:${b.color}">
-    <div><span class="bchip" style="background:${b.color}">🚌 ${esc(b.ruta)}</span> hacia <b>${esc(b.hacia)}</b> · cada ~${b.frecuenciaMin} min · ~${b.totalMin} min en total</div>
+  return `<div class="bus" style="--bc:${bc(b)}">
+    <div><span class="bchip" style="background:${bc(b)}">🚌 ${esc(b.ruta)}</span> hacia <b>${esc(b.hacia)}</b> · cada ~${b.frecuenciaMin} min · ~${b.totalMin} min en total</div>
     <div class="bstep">1. Camina ${fmt(b.pie1.m)} m al paradero <a href="#" data-stop="${esc(id)}|s"><b>${esc(b.sube.codigo)}</b></a> · ${esc(b.sube.nombre)}</div>
     <div class="bstep">2. Viaja ${b.paradas} paradas (${dec((b.viajeM / 1000).toFixed(1))} km, ~${b.viajeMin} min)</div>
     <div class="bstep">3. Bájate en <a href="#" data-stop="${esc(id)}|b"><b>${esc(b.baja.codigo)}</b></a> · ${esc(b.baja.nombre)} y camina ${fmt(b.pie2.m)} m</div>
@@ -338,15 +349,20 @@ function walkStyle(x) { return x._near ? { color: '#00897b', weight: 5, opacity:
 
 function viewComuna(id) {
   const k = K.out[id]; if (!k) { location.hash = ''; return; }
+  if (state.sel !== id) state.focus = null;
   state.sel = id; styleComunas(); layers.sel.clearLayers();
+  if (state.showFull) state.focus = null;
+  assignBusColors([...k.clin.map(x => x._bus), ...k.legs.map(l => l.bus)]);
   const T = TYPEC();
   const g = L_.featureGroup().addTo(layers.sel);
   const markers = {};
   const stopM = {};
+  const foc = state.focus ? k.clin.find(x => x.id === state.focus) : null;
 
   // conexiones estación → clínica
   for (const x of k.clin) {
     const st = x._st;
+    if (foc && x !== foc) continue;
     if (state.showFull) { /* en modo ruta completa solo se dibuja el recorrido numerado */ }
     else if (busOk(x._bus)) { const s = drawBus(g, x._bus, st, x); stopM[x.id + '|s'] = s.sube; stopM[x.id + '|b'] = s.baja; }
     else if (x._walk.g) L_.polyline(x._walk.g.map(ll), { pane: 'rutas', ...walkStyle(x) })
@@ -376,13 +392,16 @@ function viewComuna(id) {
     const m = L_.marker([x.lat, x.lon], { pane: 'estaciones', zIndexOffset: 1000, icon: L_.divIcon({ className: 'lbl-pin', html: `<div style="background:${t.color}">${x._letter}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) });
     m.bindPopup(`<b>${x._letter}. ${esc(x.nombre)}</b><br><span style="color:${t.color};font-weight:700;font-size:12px">${esc(t.label)}</span><br>${esc(x.direccion)}
       ${x.horario ? `<br>Horario: ${esc(x.horario)}` : ''}${x.telefono ? `<br>Tel: <a href="tel:${esc(x.telefono.replace(/[^+\d]/g, ''))}">${esc(x.telefono)}</a>` : ''}
-      <br><b style="font-size:13px">Desde Metro ${esc(x._st.short)}:</b> ${x._walk.real ? '' : '≈'}${fmt(x._walk.m)} m a pie (~${x._walk.min} min)${x._near ? '' : ' · conviene bus'}
+      <br><b style="font-size:13px">Desde Metro ${esc(x._st.short)}:</b> ${busOk(x._bus)
+        ? `micro <b style="color:${bc(x._bus)}">${esc(x._bus.ruta)}</b> desde el paradero ${esc(x._bus.sube.codigo)}, baja en ${esc(x._bus.baja.codigo)} (~${x._bus.totalMin} min en total)`
+        : `${x._walk.real ? '' : '≈'}${fmt(x._walk.m)} m a pie (~${x._walk.min} min)${x._near ? '' : ' · conviene micro'}`}
       <div class="pop-acts"><a href="${dirUrl(x._st, x, x._near ? 'walking' : 'transit')}" target="_blank" rel="noopener">▶ Ruta desde el Metro</a><a href="${placeUrl(x)}" target="_blank" rel="noopener">Ver en Google Maps</a></div>`, { maxWidth: 280 });
     m.addTo(g); markers[x.id] = m; g.addLayer(m);
   }
   layers.markers = markers;
   const b = L_.latLngBounds([]);
-  k.clin.forEach(x => { b.extend([x.lat, x.lon]); b.extend([x._st.lat, x._st.lon]); });
+  (foc ? [foc] : k.clin).forEach(x => { b.extend([x.lat, x.lon]); b.extend([x._st.lat, x._st.lon]); });
+  if (foc && busOk(foc._bus)) foc._bus.trazado.forEach(p => b.extend(ll(p)));
   if (state.showFull) b.extend([k.start.lat, k.start.lon]);
   if (b.isValid()) M.flyToBounds(b, { padding: [30, 30], duration: .7, maxZoom: 16 });
 
@@ -394,20 +413,21 @@ function viewComuna(id) {
     <p class="sub">${esc(D.circuitos[k.c.circuito])}</p>
     <div class="kv">Peligrosidad: <span class="badge" style="--bc:${k.R.color}">${esc(k.R.nombre)}</span> · ${k.R.robosViolentos.toLocaleString('es-CL')} robos violentos / 100 mil hab.</div>
     <div class="kv"><b>${k.clin.length}</b> clínicas · <b>${nearN}</b> a ≤${D.meta.minutosCercaMetro} min a pie del Metro</div>
+    ${foc ? `<div class="focusbar">Mostrando solo la ruta a <b>${foc._letter}. ${esc(foc.nombre)}</b> <button class="chip" id="tAll" type="button">Ver todas las rutas</button></div>` : '<p class="sub" style="margin:6px 0">Toca <b>“Ver solo esta ruta”</b> en una clínica para verla sola en el mapa.</p>'}
     <div class="toggles"><button class="chip" id="tFull" aria-pressed="${state.showFull}">Mostrar ruta completa numerada</button>
       <a class="chip" href="index.html#c/${esc(id)}">Ver guía paso a paso ↗</a></div>
     <div class="legend"><span class="ln"><span class="sw" style="background:#00897b"></span>a pie ≤${D.meta.minutosCercaMetro} min</span><span class="ln"><span class="sw" style="background:#e36c09"></span>a pie largo</span><span class="ln"><span class="sw" style="background:#af2b1e"></span>🚌 micro</span><span class="ln">▲ sube ▼ baja</span><span class="ln"><span class="sw" style="background:repeating-linear-gradient(90deg,#666 0 4px,transparent 4px 7px)"></span>sin micro directa</span></div>`;
   for (const x of k.clin) {
     const t = T[x.tipo] || { label: x.tipo, color: '#555' };
     const lines = (G.estaciones.find(s => s.nombre === x._st.short) || { lineas: [] }).lineas;
-    html += `<div class="clin"><div class="hd"><div class="pin" style="background:${t.color}">${x._letter}</div><div>
+    html += `<div class="clin clickable${foc === x ? ' focused' : ''}" data-card="${esc(x.id)}" title="Centrar en el mapa"><div class="hd"><div class="pin" style="background:${t.color}">${x._letter}</div><div>
       <div class="nm" data-pin="${esc(x.id)}">${esc(x.nombre)}</div>
       <div class="kv">${esc(x.direccion)}</div>
       <div class="conn">${lines.map(l => `<span><span class="dot" style="background:${lineColor(l)}"></span>${l}</span>`).join('')}
         <span>Metro <b>${esc(x._st.short)}</b> → ${x._walk.real ? '' : '≈'}${fmt(x._walk.m)} m (~${x._walk.min} min)</span>
         ${x._near ? '<span class="badge" style="--bc:#00897b">CERCA DEL METRO</span>' : '<span class="badge" style="--bc:#7a7a7a">CONVIENE MICRO</span>'}</div>
       ${busHtml(x._bus, x._st, x, x.id)}
-      <div class="acts"><a href="${dirUrl(x._st, x, x._near ? 'walking' : 'transit')}" target="_blank" rel="noopener">▶ Ruta desde el Metro</a><a href="${placeUrl(x)}" target="_blank" rel="noopener">Google Maps</a></div>
+      <div class="acts">${state.showFull ? '' : `<button class="focusbtn" type="button" data-focus="${esc(x.id)}">${foc === x ? '✓ Ruta visible' : '👁 Ver solo esta ruta'}</button>`}<a href="${dirUrl(x._st, x, x._near ? 'walking' : 'transit')}" target="_blank" rel="noopener">▶ Ruta desde el Metro</a><a href="${placeUrl(x)}" target="_blank" rel="noopener">Google Maps</a></div>
     </div></div></div>`;
   }
   if (state.showFull) {
@@ -423,15 +443,30 @@ function viewComuna(id) {
   bindPanel();
   $('#back').onclick = () => { location.hash = ''; };
   $('#tFull').onclick = () => { state.showFull = !state.showFull; viewComuna(id); };
+  const ta = $('#tAll'); if (ta) ta.onclick = () => { state.focus = null; viewComuna(id); };
+  document.querySelectorAll('[data-focus]').forEach(el => el.onclick = () => {
+    state.focus = state.focus === el.dataset.focus ? null : el.dataset.focus; viewComuna(id);
+    if (state.focus && matchMedia('(max-width:760px)').matches) $('#panel').classList.add('collapsed');
+  });
   document.querySelectorAll('[data-stop]').forEach(el => el.onclick = e => {
     e.preventDefault();
     const m = stopM[el.dataset.stop]; if (!m) return;
     M.flyTo(m.getLatLng(), Math.max(M.getZoom(), 17), { duration: .5 }); setTimeout(() => m.openPopup(), 550);
     if (matchMedia('(max-width:760px)').matches) $('#panel').classList.add('collapsed');
   });
-  document.querySelectorAll('[data-pin]').forEach(el => el.onclick = () => {
-    const m = layers.markers[el.dataset.pin]; M.flyTo(m.getLatLng(), Math.max(M.getZoom(), 16), { duration: .5 }); setTimeout(() => m.openPopup(), 550);
+  // tocar la tarjeta (fuera de botones y links) centra esa clínica en el mapa
+  document.querySelectorAll('[data-card]').forEach(el => el.onclick = e => {
+    if (e.target.closest('a,button,[data-stop]')) return;
+    const m = layers.markers[el.dataset.card]; if (!m) return;
+    document.querySelectorAll('.clin.active').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
     if (matchMedia('(max-width:760px)').matches) $('#panel').classList.add('collapsed');
+    setTimeout(() => {
+      M.invalidateSize();
+      M.flyTo(m.getLatLng(), Math.max(M.getZoom(), 16), { duration: .5 });
+      // abrir el popup sin que Leaflet desplace el mapa, para que el punto quede al centro
+      M.once('moveend', () => { const pp = m.getPopup(); pp.options.autoPan = false; m.openPopup(); pp.options.autoPan = true; });
+    }, 60);
   });
 }
 
