@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Rutas Veterinarias · Zona Paz</title>
+<style>
+:root{
+  --bg:#f5f6f8; --surface:#ffffff; --surface-2:#f0f3f7; --text:#1b2330; --muted:#5d6878; --line:#dde3ea;
+  --primary:#1f4e79; --accent:#2e75b6; --teal:#00897b; --teal-bg:#e6f4f2; --warn-bg:#fff6e5;
+  --link:#0b63c4; --shadow:0 1px 2px rgba(16,24,40,.06),0 2px 8px rgba(16,24,40,.06); --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0f141b; --surface:#171e27; --surface-2:#1e2733; --text:#e6ebf1; --muted:#9aa7b6; --line:#2a3542;
+    --primary:#8fc1ee; --accent:#6fb0ee; --teal:#4cc3b4; --teal-bg:#11302d; --warn-bg:#2d2414;
+    --link:#7cb8ff; --shadow:0 1px 2px rgba(0,0,0,.4);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--link)}
+button{font:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header.top{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+header.top .wrap{display:flex;align-items:center;gap:12px;min-height:56px}
+header.top h1{font-size:16px;margin:0;flex:1;min-width:0;color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:520px){header.top .btn{padding:7px 9px;font-size:13px}}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:10px;padding:8px 12px;cursor:pointer}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.hidden{display:none!important}
+
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:16px}
+.login-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:28px;width:100%;max-width:380px}
+.login-card h2{margin:0 0 4px;font-size:20px;color:var(--primary)}
+.login-card p{margin:0 0 18px;color:var(--muted);font-size:14px}
+.login-card input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--text);font-size:16px}
+.login-card .btn{width:100%;margin-top:12px;padding:12px}
+.err{color:#c62828;font-size:14px;min-height:20px;margin-top:8px}
+
+/* summary */
+.hero{padding:20px 0 8px}
+.hero h2{margin:0;font-size:22px}
+.hero p{margin:4px 0 0;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:22px}
+.stat span{color:var(--muted);font-size:13px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 14px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:14px;color:var(--text)}
+.chip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
+.toolbar input,.toolbar select{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:10px;padding:7px 10px;font-size:14px}
+.toolbar input{flex:1;min-width:160px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;padding-bottom:24px}
+.card{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--rc);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;cursor:pointer;text-align:left;color:var(--text);width:100%}
+.card:hover{transform:translateY(-1px)}
+.card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.card h3{margin:0;font-size:17px}
+.card .circ{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.card .row{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:13px;color:var(--muted)}
+.card .row b{color:var(--text)}
+.badge{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:12px;border-radius:6px;padding:2px 8px;color:#fff;background:var(--bc);white-space:nowrap}
+.score{font-weight:700;color:var(--bc)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted);margin:4px 0 12px}
+
+/* detail */
+.back{margin:14px 0 6px}
+.detail h2{margin:4px 0;font-size:24px}
+.riskbox{background:var(--warn-bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;display:grid;gap:6px}
+.riskbox div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.nav-sec{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px;position:sticky;top:56px;background:var(--bg);padding:8px 0;z-index:5}
+section.block{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin:12px 0;box-shadow:var(--shadow)}
+section.block h3{margin:0 0 8px;font-size:17px;color:var(--primary)}
+.clin{border-top:1px solid var(--line);padding:10px 0}
+.clin:first-of-type{border-top:0}
+.clin .name{font-weight:700}
+.tag{font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px;margin-left:4px;border:1px solid currentColor;white-space:nowrap}
+.meta{color:var(--muted);font-size:14px;margin-top:2px}
+.meta strong{color:var(--text);font-weight:600}
+.step{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--surface-2)}
+.step.opt{background:var(--teal-bg)}
+.step .head{font-weight:700;font-size:14px}
+.step .head .n{color:var(--accent);margin-right:6px}
+.step.opt .head .n{color:var(--teal)}
+.step .how{margin:4px 0}
+.step .foot{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px;color:var(--muted)}
+.maps{display:inline-block;font-weight:700;text-decoration:none;background:var(--accent);color:#fff;border-radius:8px;padding:6px 10px;margin-top:6px}
+.maps:hover{filter:brightness(1.08)}
+.warnline{font-size:13px;font-style:italic;margin-top:4px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.tablewrap{overflow-x:auto}
+ul.tips{margin:0;padding-left:20px}
+footer.foot{color:var(--muted);font-size:13px;padding:24px 0 40px}
+@media (max-width:520px){
+  .detail h2{font-size:21px}
+  .nav-sec{top:56px}
+}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <form class="login-card" id="loginForm" autocomplete="off">
+    <h2>Rutas Veterinarias</h2>
+    <p>Zona Paz · Acceso restringido. Ingresa la clave para ver las rutas.</p>
+    <label for="pw" class="hidden">Clave</label>
+    <input id="pw" type="password" placeholder="Clave" autocomplete="current-password" required>
+    <button class="btn primary" type="submit" id="go">Entrar</button>
+    <div class="err" id="err" role="alert"></div>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <header class="top"><div class="wrap">
+    <h1>Rutas Veterinarias</h1>
+    <button class="btn" id="btnInfo" type="button">Método</button>
+    <button class="btn" id="btnOut" type="button">Salir</button>
+  </div></header>
+  <main class="wrap" id="view"></main>
+</div>
+
+<script>
+(() => {
+'use strict';
+const DATA_URL = 'datos.enc.json';
+const SS_KEY = 'rv_pw';
+let D = null, CALC = null;
+const state = { circ: 'all', q: '', sort: 'circuito' };
+
+// ── utilidades ──
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => Math.round(n / 10) * 10 >= 1000 ? (Math.round(n / 10) * 10).toLocaleString('es-CL') : String(Math.round(n / 10) * 10);
+const dec = v => String(v).replace('.', ',');
+const ssGet = () => { try { return sessionStorage.getItem(SS_KEY); } catch { return null; } };
+const ssSet = v => { try { v == null ? sessionStorage.removeItem(SS_KEY) : sessionStorage.setItem(SS_KEY, v); } catch {} };
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+async function decrypt(pw) {
+  const r = await fetch(DATA_URL, { cache: 'no-store' });
+  if (!r.ok) throw new Error('No se pudo cargar ' + DATA_URL + ' (' + r.status + ')');
+  const e = await r.json();
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(e.salt), iterations: e.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  let plain;
+  try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(e.iv) }, key, b64(e.data)); }
+  catch { throw new Error('Clave incorrecta'); }
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+// ── cálculos (distancias, riesgo, rutas) ──
+function compute(D) {
+  const M = D.meta, ST = D.estaciones, RK = D.riesgo;
+  const dist = (a, b) => { const R = 6371000, p = x => x * Math.PI / 180; return R * Math.hypot((p(b.lon) - p(a.lon)) * Math.cos(p((a.lat + b.lat) / 2)), p(b.lat) - p(a.lat)); };
+  const walkM = d => d * M.factorCalle;
+  const walkMin = d => Math.max(1, Math.round(walkM(d) / M.metrosPorMinuto));
+  const station = n => ({ nombre: `Metro ${n} (${ST[n].linea})`, short: n, lat: ST[n].lat, lon: ST[n].lon, isStation: true });
+  const nearest = p => { let b = null; for (const [n, s] of Object.entries(ST)) { const d = dist(p, s); if (!b || d < b.d) b = { n, d }; } return { ...b, m: walkM(b.d), min: walkMin(b.d) }; };
+  const leg = (a, b) => { const d = dist(a, b), w = walkM(d); return w <= 1300 ? { mode: 'walking', min: walkMin(d), m: w } : { mode: 'transit', m: w }; };
+  const exposure = L => L.mode === 'transit' ? 3 : (L.min ?? 3) <= 5 ? 1 : L.min <= 15 ? 2 : 3;
+  const tramo = s => RK.nivelesTramo.find(l => s <= l.hasta);
+  const legRisk = (lvl, L) => { const s = lvl * exposure(L); return { score: s, ...tramo(s) }; };
+  const routeScore = sc => { if (!sc.length) return null; const v = Math.round(sc.reduce((a, b) => a + b, 0) / sc.length / 12 * 100) / 10; const L = RK.nivelesTramo[v < 2.6 ? 0 : v < 5.1 ? 1 : v < 7.6 ? 2 : 3]; return { v, ...L }; };
+  const comunaRisk = name => { const d = RK.comunas[name]; const L = RK.nivelesComuna.find(l => d.puesto <= l.hastaPuesto); return { ...d, ...L }; };
+  const near = p => nearest(p).min <= M.minutosCercaMetro;
+
+  const out = {};
+  const byCirc = {};
+  D.comunas.forEach(c => (byCirc[c.circuito] ||= []).push(c));
+  for (const c of D.comunas) {
+    const R = comunaRisk(c.comunaCEAD);
+    const ord = c.ruta.map(s => s.clinica);
+    const clin = [...c.clinicas].sort((a, b) => ord.indexOf(a.id) - ord.indexOf(b.id));
+    clin.forEach((x, i) => { x._letter = String.fromCharCode(65 + i); x._near = nearest(x); x._isNear = near(x); });
+    const byId = Object.fromEntries(clin.map(x => [x.id, x]));
+    const start = station(c.estacionInicio);
+    let prev = start;
+    const legs = c.ruta.filter(s => byId[s.clinica]).map(s => { const dest = byId[s.clinica]; const L = leg(prev, dest); const o = { from: prev, dest, how: s.indicacion, L, risk: legRisk(R.nivel, L) }; prev = dest; return o; });
+    const nearList = clin.filter(x => x._isNear);
+    const opt = []; let cur = null, pt = null;
+    for (const x of nearList) {
+      const ns = x._near.n;
+      if (pt && cur === ns) { const L = leg(pt, x); if (L.mode === 'walking') { opt.push({ kind: 'walk', from: pt, dest: x, L, risk: legRisk(R.nivel, L) }); pt = x; continue; } }
+      if (pt) {
+        const back = leg(pt, station(cur)); opt.push({ kind: 'walk', from: pt, dest: station(cur), L: back, risk: legRisk(R.nivel, back), back: true });
+        if (cur !== ns) opt.push({ kind: 'metro', from: station(cur), dest: station(ns), L: { mode: 'transit' }, risk: legRisk(R.nivel, { mode: 'walking', min: 1 }) });
+      }
+      const L = leg(station(ns), x); opt.push({ kind: 'walk', from: station(ns), dest: x, L, risk: legRisk(R.nivel, L) });
+      cur = ns; pt = x;
+    }
+    if (pt) { const L = leg(pt, station(cur)); opt.push({ kind: 'walk', from: pt, dest: station(cur), L, risk: legRisk(R.nivel, L), back: true, final: true }); }
+    const list = byCirc[c.circuito]; const next = list[list.indexOf(c) + 1] || null;
+    out[c.id] = { c, R, clin, start, legs, nearList, opt, full: routeScore(legs.map(l => l.risk.score)), optScore: routeScore(opt.map(l => l.risk.score)),
+      next, last: legs.length ? legs[legs.length - 1].dest : start, h24: clin.filter(x => /24/.test(x.horario + x.nombre)).length,
+      best: [...clin].sort((a, b) => a._near.m - b._near.m).slice(0, 2) };
+  }
+  return { out, station, nearest, leg, legRisk };
+}
+
+// ── links ──
+const loc = p => `${p.lat},${p.lon}`;
+const dirUrl = (a, b, mode) => `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(loc(a))}&destination=${encodeURIComponent(loc(b))}&travelmode=${mode}`;
+const placeUrl = x => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.nombre.replace(/\(.*?\)/g, '') + ', ' + x.direccion)}`;
+const tourUrl = pts => 'https://www.google.com/maps/dir/' + pts.map(p => encodeURIComponent(loc(p))).join('/');
+const badge = (txt, color) => `<span class="badge" style="--bc:${color}">${esc(txt)}</span>`;
+const legLabel = L => L.mode === 'walking' ? `A pie · ${fmt(L.m)} m (~${L.min} min)` : `Transporte público · ≈${dec((L.m / 1000).toFixed(1))} km · el link muestra bus/metro y hora real`;
+const nm = x => x.isStation ? esc(x.nombre) : `${x._letter}. ${esc(x.nombre)}`;
+
+// ── vistas ──
+function viewSummary() {
+  const all = Object.values(CALC.out);
+  const tot = all.reduce((a, k) => a + k.clin.length, 0), nearT = all.reduce((a, k) => a + k.nearList.length, 0), h24 = all.reduce((a, k) => a + k.h24, 0);
+  let list = all.filter(k => state.circ === 'all' || String(k.c.circuito) === state.circ)
+    .filter(k => !state.q || (k.c.nombre + ' ' + k.clin.map(x => x.nombre + ' ' + x.direccion).join(' ')).toLowerCase().includes(state.q.toLowerCase()));
+  if (state.sort === 'circuito') list.sort((a, b) => a.c.circuito - b.c.circuito || D.comunas.indexOf(a.c) - D.comunas.indexOf(b.c));
+  else if (state.sort === 'segura') { const sc = k => (k.optScore || k.full).v; list.sort((a, b) => sc(a) - sc(b) || b.nearList.length - a.nearList.length); }
+  else if (state.sort === 'nombre') list.sort((a, b) => a.c.nombre.localeCompare(b.c.nombre, 'es'));
+  const circs = Object.entries(D.circuitos);
+  $('#view').innerHTML = `
+    <div class="hero"><h2>${esc(D.meta.titulo)}</h2><p>${esc(D.meta.subtitulo)}</p></div>
+    <div class="stats">
+      <div class="stat"><b>${D.comunas.length}</b><span>comunas</span></div>
+      <div class="stat"><b>${tot}</b><span>clínicas veterinarias</span></div>
+      <div class="stat"><b>${nearT}</b><span>a ≤${D.meta.minutosCercaMetro} min del Metro</span></div>
+      <div class="stat"><b>${h24}</b><span>con atención 24 h</span></div>
+    </div>
+    <div class="legend">Peligrosidad comunal (CEAD 2025): ${D.riesgo.nivelesComuna.map(l => badge(l.nombre, l.color)).join(' ')}</div>
+    <div class="toolbar" role="toolbar" aria-label="Filtros">
+      <button class="chip" data-circ="all" aria-pressed="${state.circ === 'all'}">Todas</button>
+      ${circs.map(([k, v]) => `<button class="chip" data-circ="${k}" aria-pressed="${state.circ === k}">${esc(v.split('·')[1]?.trim() || v)}</button>`).join('')}
+      <input id="q" type="search" placeholder="Buscar comuna o clínica…" value="${esc(state.q)}" aria-label="Buscar">
+      <select id="sort" aria-label="Ordenar">
+        <option value="circuito"${state.sort === 'circuito' ? ' selected' : ''}>Orden de circuito</option>
+        <option value="segura"${state.sort === 'segura' ? ' selected' : ''}>Menos peligrosa primero</option>
+        <option value="nombre"${state.sort === 'nombre' ? ' selected' : ''}>Nombre A–Z</option>
+      </select>
+    </div>
+    <div class="grid">${list.map(k => `
+      <button class="card" style="--rc:${k.R.color}" data-id="${k.c.id}">
+        <div class="circ">${esc(D.circuitos[k.c.circuito])}</div>
+        <h3>${esc(k.c.nombre)}</h3>
+        <div class="row"><span>Peligrosidad</span>${badge(k.R.nombre, k.R.color)}</div>
+        <div class="row"><span>Clínicas (cerca del Metro)</span><b>${k.clin.length} (${k.nearList.length})</b></div>
+        <div class="row"><span>Ruta óptima (Metro)</span>${k.optScore ? `<span class="score" style="--bc:${k.optScore.color}">${dec(k.optScore.v)}/10 ${k.optScore.nombre}</span>` : '<span>—</span>'}</div>
+        <div class="row"><span>Ruta completa</span><span class="score" style="--bc:${k.full.color}">${dec(k.full.v)}/10 ${k.full.nombre}</span></div>
+        <div class="row"><span>Parte en</span><b>Metro ${esc(k.c.estacionInicio)} (${esc(D.estaciones[k.c.estacionInicio].linea)})</b></div>
+      </button>`).join('') || '<p>No hay resultados.</p>'}
+    </div>
+    <footer class="foot">Actualizado: ${esc(D.meta.actualizado)} · Puntajes de 0 a 10 (10 = más peligrosa). Toca una comuna para ver su ruta.</footer>`;
+  document.querySelectorAll('.chip').forEach(b => b.onclick = () => { state.circ = b.dataset.circ; viewSummary(); });
+  document.querySelectorAll('.card').forEach(b => b.onclick = () => { location.hash = '#c/' + b.dataset.id; });
+  const q = $('#q'); q.oninput = () => { state.q = q.value; const pos = q.selectionStart; viewSummary(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
+  $('#sort').onchange = e => { state.sort = e.target.value; viewSummary(); };
+}
+
+function viewComuna(id) {
+  const k = CALC.out[id];
+  if (!k) { location.hash = ''; return; }
+  const { c, R, clin, start, legs, nearList, opt, optScore, full } = k;
+  const T = D.tipos;
+  const clinHtml = clin.map(x => {
+    const s = x._near, t = T[x.tipo] || { label: x.tipo, color: '#666' };
+    return `<div class="clin">
+      <div class="name">${x._letter}. ${esc(x.nombre)}<span class="tag" style="color:${t.color}">${esc(t.label)}</span>${x._isNear ? '<span class="tag" style="color:var(--teal)">CERCA DEL METRO</span>' : ''}</div>
+      <div class="meta"><strong>Dirección:</strong> ${esc(x.direccion)}</div>
+      <div class="meta"><strong>Metro más cercano:</strong> ${esc(s.n)} (${esc(D.estaciones[s.n].linea)}) · ${fmt(s.m)} m a pie (~${s.min} min)${x._isNear ? '' : ' → conviene bus o taxi'}</div>
+      ${x.horario || x.telefono ? `<div class="meta"><strong>Horario / contacto:</strong> ${esc([x.horario, x.telefono].filter(Boolean).join(' · '))}${x.telefono ? ` · <a href="tel:${esc(x.telefono.replace(/[^+\d]/g, ''))}">Llamar</a>` : ''}</div>` : ''}
+      <a class="maps" href="${placeUrl(x)}" target="_blank" rel="noopener">Ver en Google Maps</a>
+    </div>`;
+  }).join('');
+  const optHtml = opt.length ? `<p class="meta"><strong>Visita:</strong> ${nearList.map(x => `${x._letter}. ${esc(x.nombre)}`).join(' · ')}</p>` + opt.map((o, i) => {
+    const title = o.kind === 'metro' ? `Metro ${esc(o.from.short)} → Metro ${esc(o.dest.short)}` : `${nm(o.from)} → ${nm(o.dest)}`;
+    const how = o.kind === 'metro' ? `Toma el Metro hasta ${esc(o.dest.short)} (${esc(D.estaciones[o.dest.short].linea)}). El link indica línea, dirección y combinación.` : o.final ? 'Vuelve a pie a la estación para continuar.' : o.back ? 'Vuelve a pie a la estación.' : o.from.isStation ? 'Sal de la estación y camina hasta la clínica.' : 'Camina a la siguiente clínica.';
+    const lab = o.kind === 'metro' ? 'Metro (sin salir a la calle)' : legLabel(o.L);
+    return `<div class="step opt"><div class="head"><span class="n">Paso ${i + 1}</span>${title}</div><div class="how">${how}</div>
+      <div class="foot"><span>${lab}</span><span>Riesgo: ${badge(o.risk.nombre, o.risk.color)}</span></div>
+      <a class="maps" href="${dirUrl(o.from, o.dest, o.kind === 'metro' ? 'transit' : 'walking')}" target="_blank" rel="noopener">▶ Abrir en Google Maps</a></div>`;
+  }).join('') : `<p>Ninguna clínica de esta comuna queda a ≤${D.meta.minutosCercaMetro} min a pie del Metro. Usa la ruta completa de día y considera taxi/aplicación en tramos ALTO o MUY ALTO.</p>
+    <p class="meta"><strong>Las más cercanas a una estación:</strong></p>` + k.best.map(x => { const s = x._near; const st = CALC.station(s.n); const L = CALC.leg(st, x); const r = CALC.legRisk(R.nivel, L);
+      return `<div class="step"><div class="head">${x._letter}. ${esc(x.nombre)}</div><div class="foot"><span>Desde Metro ${esc(s.n)} (${esc(D.estaciones[s.n].linea)}) · ${fmt(s.m)} m</span><span>Riesgo: ${badge(r.nombre, r.color)}</span></div>
+      <a class="maps" href="${dirUrl(st, x, L.mode)}" target="_blank" rel="noopener">▶ Ruta desde el Metro</a></div>`; }).join('');
+  const fullHtml = `<p class="meta"><strong>Punto de partida:</strong> ${esc(start.nombre)}</p>` + legs.map((l, i) => `
+    <div class="step"><div class="head"><span class="n">Tramo ${i + 1}</span>${nm(l.from)} → ${nm(l.dest)}</div><div class="how">${esc(l.how)}</div>
+      <div class="foot"><span>${legLabel(l.L)}</span><span>Riesgo: ${badge(l.risk.nombre, l.risk.color)}</span></div>
+      ${l.risk.score >= 8 ? `<div class="warnline" style="color:${l.risk.color}">Tramo expuesto: hazlo de día; si vas tarde, considera taxi/aplicación.</div>` : ''}
+      <a class="maps" href="${dirUrl(l.from, l.dest, l.L.mode)}" target="_blank" rel="noopener">▶ Abrir en Google Maps</a></div>`).join('') +
+    `<p><a href="${tourUrl([start, ...legs.map(l => l.dest)])}" target="_blank" rel="noopener"><strong>Ver recorrido completo de la comuna en el mapa</strong></a></p>`;
+  let enlace = '';
+  if (k.next) {
+    const nx = CALC.out[k.next.id]; const nf = nx.legs[0]?.dest || nx.start; const lvl = Math.max(nx.R.nivel, R.nivel); const r = CALC.legRisk(lvl, { mode: 'transit' });
+    enlace = `<section class="block"><h3>Enlace a ${esc(k.next.nombre)}</h3><p>Desde ${nm(k.last)} hacia la primera clínica de ${esc(k.next.nombre)}. Si prefieres el Metro, ve a ${esc(nx.start.nombre)}. Riesgo: ${badge(r.nombre, r.color)}</p>
+      <a class="maps" href="${dirUrl(k.last, nf, 'transit')}" target="_blank" rel="noopener">▶ Abrir enlace en Google Maps</a> <button class="btn" data-go="${k.next.id}" type="button">Ir a ${esc(k.next.nombre)} →</button></section>`;
+  } else {
+    const bn = CALC.nearest(k.last).n;
+    enlace = `<section class="block"><h3>Fin del circuito</h3><p>Para volver, dirígete a Metro ${esc(bn)} (${esc(D.estaciones[bn].linea)}).</p><a class="maps" href="${dirUrl(k.last, CALC.station(bn), 'transit')}" target="_blank" rel="noopener">▶ Ruta de regreso</a></section>`;
+  }
+  $('#view').innerHTML = `<div class="detail">
+    <div class="back"><button class="btn" id="back" type="button">← Todas las comunas</button></div>
+    <div class="circ meta">${esc(D.circuitos[c.circuito])}</div>
+    <h2>${esc(c.nombre)}</h2>
+    <p>${esc(c.descripcion)}</p>
+    <div class="riskbox">
+      <div><strong>Peligrosidad de la comuna:</strong> ${badge(R.nombre, R.color)} <span class="meta">${R.robosViolentos.toLocaleString('es-CL')} robos violentos por 100 mil hab. · puesto ${R.puesto} de 51 en la RM (CEAD 2025)</span></div>
+      <div><strong>Ruta óptima (Metro):</strong> ${optScore ? `<span class="score" style="--bc:${optScore.color}">${dec(optScore.v)}/10</span> ${badge(optScore.nombre, optScore.color)} <span class="meta">${nearList.length} de ${clin.length} clínicas</span>` : '<span class="meta">sin clínicas cerca del Metro</span>'}</div>
+      <div><strong>Ruta completa:</strong> <span class="score" style="--bc:${full.color}">${dec(full.v)}/10</span> ${badge(full.nombre, full.color)} <span class="meta">${clin.length} clínicas · ${legs.filter(l => l.L.mode === 'transit').length} tramos en bus</span></div>
+    </div>
+    <nav class="nav-sec" aria-label="Secciones"><a class="chip" href="#s-opt">Ruta óptima</a><a class="chip" href="#s-clin">Clínicas</a><a class="chip" href="#s-full">Ruta completa</a></nav>
+    <section class="block" id="s-opt"><h3>Ruta óptima recomendada (Metro + caminatas cortas)</h3>${optHtml}</section>
+    <section class="block" id="s-clin"><h3>Clínicas (${clin.length})</h3>${clinHtml}</section>
+    <section class="block" id="s-full"><h3>Ruta completa paso a paso</h3>${fullHtml}</section>
+    ${enlace}
+    ${c.datoUtil ? `<section class="block"><h3>Dato útil</h3><p>${esc(c.datoUtil)}</p></section>` : ''}
+  </div>`;
+  document.querySelectorAll('.nav-sec a').forEach(a => a.onclick = e => { e.preventDefault(); document.querySelector(a.getAttribute('href')).scrollIntoView({ behavior: 'smooth' }); });
+  $('#back').onclick = () => { location.hash = ''; };
+  const g = document.querySelector('[data-go]'); if (g) g.onclick = () => { location.hash = '#c/' + g.dataset.go; };
+  window.scrollTo(0, 0);
+}
+
+function viewInfo() {
+  const rk = Object.entries(D.riesgo.comunas).sort((a, b) => a[1].puesto - b[1].puesto);
+  const lvl = p => D.riesgo.nivelesComuna.find(l => p <= l.hastaPuesto);
+  $('#view').innerHTML = `<div class="detail">
+    <div class="back"><button class="btn" id="back" type="button">← Todas las comunas</button></div>
+    <h2>Método, consejos y fuentes</h2>
+    <section class="block"><h3>Cómo se calculó la peligrosidad</h3>
+      <p><strong>1. Comuna:</strong> tasa de robos violentos por 100.000 habitantes (CEAD 2025). Puesto entre las 51 comunas de la RM: ${D.riesgo.nivelesComuna.map(l => `${badge(l.nombre, l.color)} hasta el puesto ${l.hastaPuesto}`).join(' · ')}.</p>
+      <p><strong>2. Exposición del tramo:</strong> Metro o caminar ≤5 min = 1 · caminar 6–15 min = 2 · caminar &gt;15 min o bus = 3.</p>
+      <p><strong>3. Riesgo del tramo</strong> = nivel comunal (1–4) × exposición (1–3). <strong>Puntaje de ruta</strong> = promedio de tramos en escala 0–10.</p>
+      <p class="meta">Es un indicador por comuna, no por cuadra. Referencia: ${esc(D.riesgo.referencia.comuna)} = ${D.riesgo.referencia.rv.toLocaleString('es-CL')} (puesto ${D.riesgo.referencia.puesto}).</p>
+      <div class="tablewrap"><table><thead><tr><th>Comuna</th><th>Robos violentos / 100 mil</th><th>Puesto RM</th><th>Nivel</th></tr></thead><tbody>
+      ${rk.map(([n, d]) => `<tr><td>${esc(n)}</td><td>${d.robosViolentos.toLocaleString('es-CL')}</td><td>${d.puesto}</td><td>${badge(lvl(d.puesto).nombre, lvl(d.puesto).color)}</td></tr>`).join('')}
+      </tbody></table></div></section>
+    <section class="block"><h3>Recomendaciones de seguridad</h3><ul class="tips">${D.consejos.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>
+    <section class="block"><h3>Notas y datos por confirmar</h3><div class="tablewrap"><table><tbody>${D.notas.map(n => `<tr><th>${esc(n.comuna)}</th><td>${esc(n.detalle)}</td></tr>`).join('')}</tbody></table></div></section>
+    <section class="block"><h3>Fuentes</h3><ul class="tips">${D.fuentes.map(f => `<li><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.titulo)}</a></li>`).join('')}</ul></section>
+  </div>`;
+  $('#back').onclick = () => { location.hash = ''; };
+  window.scrollTo(0, 0);
+}
+
+function route() {
+  if (!D) return;
+  const h = location.hash;
+  if (h.startsWith('#c/')) viewComuna(decodeURIComponent(h.slice(3)));
+  else if (h === '#info') viewInfo();
+  else viewSummary();
+}
+
+async function enter(pw, silent) {
+  $('#go').disabled = true; $('#err').textContent = silent ? '' : 'Verificando…';
+  try {
+    D = await decrypt(pw);
+    CALC = compute(D);
+    ssSet(pw);
+    $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+    route();
+  } catch (e) {
+    ssSet(null);
+    $('#err').textContent = silent ? '' : (location.protocol === 'file:' ? 'Abre la página desde un servidor (GitHub Pages o servidor local); no funciona con doble clic.' : e.message);
+  } finally { $('#go').disabled = false; }
+}
+
+$('#loginForm').onsubmit = e => { e.preventDefault(); enter($('#pw').value); };
+$('#btnOut').onclick = () => { ssSet(null); D = CALC = null; location.hash = ''; $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); $('#pw').value = ''; $('#err').textContent = ''; };
+$('#btnInfo').onclick = () => { location.hash = '#info'; };
+window.addEventListener('hashchange', route);
+const saved = ssGet(); if (saved) enter(saved, true); else $('#pw').focus();
+})();
+</script>
+</body>
+</html>
