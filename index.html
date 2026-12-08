@@ -177,7 +177,7 @@ function compute(D) {
   for (const c of D.comunas) {
     const R = comunaRisk(c.comunaCEAD);
     const ord = c.ruta.map(s => s.clinica);
-    const clin = [...c.clinicas].sort((a, b) => ord.indexOf(a.id) - ord.indexOf(b.id));
+    const pos = id => { const i = ord.indexOf(id); return i < 0 ? 1e3 : i; }; const clin = [...c.clinicas].sort((a, b) => pos(a.id) - pos(b.id));
     clin.forEach((x, i) => { x._letter = String.fromCharCode(65 + i); x._near = nearest(x); x._isNear = near(x); });
     const byId = Object.fromEntries(clin.map(x => [x.id, x]));
     const start = station(c.estacionInicio);
@@ -271,7 +271,7 @@ function viewComuna(id) {
     return `<div class="clin">
       <div class="name">${x._letter}. ${esc(x.nombre)}<span class="tag" style="color:${t.color}">${esc(t.label)}</span>${x._isNear ? '<span class="tag" style="color:var(--teal)">CERCA DEL METRO</span>' : ''}</div>
       <div class="meta"><strong>Dirección:</strong> ${esc(x.direccion)}</div>
-      <div class="meta"><strong>Metro más cercano:</strong> ${esc(s.n)} (${esc(D.estaciones[s.n].linea)}) · ${fmt(s.m)} m a pie (~${s.min} min)${x._isNear ? '' : ' → conviene bus o taxi'}</div>
+      <div class="meta"><strong>Metro más cercano:</strong> ${esc(s.n)} (${esc(D.estaciones[s.n].linea)}) · ${fmt(s.m)} m a pie (~${s.min} min)${x._isNear ? '' : x.sinRuta ? ' → <b>sin ruta</b>: queda lejos del Metro y no forma parte del recorrido' : ' → conviene bus o taxi'}</div>
       ${x.horario || x.telefono ? `<div class="meta"><strong>Horario / contacto:</strong> ${esc([x.horario, x.telefono].filter(Boolean).join(' · '))}${x.telefono ? ` · <a href="tel:${esc(x.telefono.replace(/[^+\d]/g, ''))}">Llamar</a>` : ''}</div>` : ''}
       <a class="maps" href="${placeUrl(x)}" target="_blank" rel="noopener">Ver en Google Maps</a>
     </div>`;

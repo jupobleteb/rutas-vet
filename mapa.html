@@ -208,7 +208,7 @@ function compute() {
   for (const c of D.comunas) {
     const R = comunaRisk(c.comunaCEAD);
     const ord = c.ruta.map(s => s.clinica);
-    const clin = [...c.clinicas].sort((a, b) => ord.indexOf(a.id) - ord.indexOf(b.id));
+    const pos = id => { const i = ord.indexOf(id); return i < 0 ? 1e3 : i; }; const clin = [...c.clinicas].sort((a, b) => pos(a.id) - pos(b.id));
     clin.forEach((x, i) => {
       x._letter = String.fromCharCode(65 + i);
       const nb = nearest(x), st = station(nb.n);
@@ -218,6 +218,7 @@ function compute() {
       x._bus = null; x._busBack = null;
       if (x._walk.min <= MAX_PIE) x._mode = x._near ? 'cerca' : 'pie';
       else {
+        if (x.sinRuta) { x._mode = 'fuera'; return; }
         x._bus = micro(st, x); x._busBack = micro(x, st);
         x._mode = x._bus ? 'micro' : 'fuera';
       }
@@ -546,7 +547,7 @@ function viewComuna(id) {
         <div class="conn">${lines.map(l => `<span><span class="dot" style="background:${lineColor(l)}"></span>${l}</span>`).join('')}
           <span>Metro <b>${esc(x._st.short)}</b> → ${x._walk.real ? '' : '≈'}${fmt(x._walk.m)} m a pie (~${x._walk.min} min)</span>
           <span class="badge" style="--bc:${mc}">${ml}</span></div>
-        ${out ? `<div class="bus none">⚠ Queda a aprox. ${dec((x._walk.m / 1000).toFixed(1))} km (~${x._walk.min} min a pie) del Metro ${esc(x._st.short)} y no hay micro directa con caminatas de ${MAX_PIE} min o menos. <b>No se considera dentro de la ruta oficial.</b></div>` : ''}
+        ${out ? `<div class="bus none">⚠ Queda a aprox. ${dec((x._walk.m / 1000).toFixed(1))} km (~${x._walk.min} min a pie) del Metro ${esc(x._st.short)}${x.sinRuta ? '. Queda lejos del Metro y se deja sin ruta.' : ` y no hay micro directa con caminatas de ${MAX_PIE} min o menos.`} <b>No se considera dentro de la ruta oficial.</b></div>` : ''}
         ${x._mode === 'micro' ? busHtml(x._bus, state.alt[x.id], x._st, x, x.id) : ''}
         ${x._mode === 'micro' && x._busBack ? `<div class="kv" style="margin-top:4px">↩ Para volver: micro <b class="bchip" style="background:${bc(x._busBack)}">${esc(x._busBack.ruta)}</b> desde ${esc(x._busBack.sube.codigo)} · ${esc(x._busBack.sube.nombre)} hasta Metro ${esc(x._st.short)} (~${x._busBack.totalMin} min)</div>`
           : x._mode === 'micro' ? `<div class="kv" style="margin-top:4px">↩ Para volver: no hay micro directa; <a href="${dirUrl(x, x._st, 'transit')}" target="_blank" rel="noopener">ver opciones</a></div>` : ''}
