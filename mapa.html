@@ -325,7 +325,7 @@ function buildMap() {
   lg.onAdd = () => { const d = L_.DomUtil.create('div', 'map-legend legend');
     d.innerHTML = `<div><b>Metro</b></div>${G.lineas.slice().sort((a, b) => a.ref.localeCompare(b.ref, 'es', { numeric: true })).map(l => `<span class="ln"><span class="sw" style="background:${l.color};box-shadow:0 0 0 2px #1b2330"></span>${l.ref}</span>`).join('')}
       <div style="margin-top:4px"><b>Peligrosidad</b></div>${D.riesgo.nivelesComuna.map(l => `<span class="ln"><span class="sq" style="background:${l.color}"></span>${l.nombre}</span>`).join('')}
-      <div style="margin-top:4px"><span class="ln"><span class="sw" style="background:#00897b"></span>a pie ≤${D.meta.minutosCercaMetro} min</span><span class="ln"><span class="sw" style="background:#e36c09"></span>a pie largo</span><span class="ln"><span class="sw" style="background:#f48fb1;box-shadow:0 0 0 1.5px #4a5563"></span>🚌 micro (pastel)</span><span class="ln">▲▼ paradero</span><span class="ln"><span class="sw" style="background:repeating-linear-gradient(90deg,#666 0 4px,transparent 4px 7px)"></span>sin micro directa</span></div>`;
+      <div style="margin-top:4px"><span class="ln"><span class="sw" style="background:radial-gradient(circle,#00897b 2px,transparent 2.5px) 0 50%/7px 100% repeat-x"></span>a pie ≤${D.meta.minutosCercaMetro} min</span><span class="ln"><span class="sw" style="background:radial-gradient(circle,#e36c09 2px,transparent 2.5px) 0 50%/7px 100% repeat-x"></span>a pie largo</span><span class="ln"><span class="sw" style="background:#f48fb1;box-shadow:0 0 0 1.5px #4a5563"></span>🚌 micro (pastel)</span><span class="ln">▲▼ paradero</span><span class="ln"><span class="sw" style="background:#9aa3ae;height:2px"></span>sin micro directa</span></div>`;
     L_.DomEvent.disableClickPropagation(d); return d; };
   lg.addTo(M);
 
@@ -335,7 +335,7 @@ function buildMap() {
 function styleComunas() {
   for (const [id, p] of Object.entries(layers.comunas)) {
     const k = K.out[id], on = state.sel === id, dim = state.sel && !on;
-    p.setStyle({ weight: on ? 2.5 : 2, opacity: dim ? .35 : on ? .8 : .95, dashArray: on ? '7 6' : null, fillOpacity: on ? .06 : dim ? .05 : .22 });
+    p.setStyle({ weight: on ? 3.5 : 2, opacity: dim ? .35 : on ? .8 : .95, dashArray: null, fillOpacity: on ? .06 : dim ? .05 : .22 });
   }
 }
 
@@ -381,7 +381,7 @@ function stopPopup(p, b, sube) {
     `<div class="pop-acts"><a href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}" target="_blank" rel="noopener">Ver paradero en Google Maps</a></div>`;
 }
 function drawBus(g, b, from, to, stepColor) {
-  const walkLine = (geo, a, z) => L_.polyline(geo ? geo.map(ll) : [[a.lat, a.lon], [z.lat, z.lon]], { pane: 'rutas', color: stepColor || '#00897b', weight: 4, opacity: .95, dashArray: '1 7', lineCap: 'round' });
+  const walkLine = (geo, a, z) => L_.polyline(geo ? geo.map(ll) : [[a.lat, a.lon], [z.lat, z.lon]], { pane: 'rutas', color: stepColor || '#00897b', weight: 5, opacity: .95, dashArray: '2 7', lineCap: 'round' });
   walkLine(b.pie1.g, from, b.sube).bindTooltip(`A pie al paradero ${esc(b.sube.codigo)}: ${fmt(b.pie1.m)} m`, { sticky: true }).addTo(g);
   L_.polyline(b.trazado.map(ll), { pane: 'rutas', color: '#4a5563', weight: 7.5, opacity: .9, interactive: false }).addTo(g);
   L_.polyline(b.trazado.map(ll), { pane: 'rutas', color: bc(b), weight: 5, opacity: 1 })
@@ -420,7 +420,7 @@ function busHtml(main, sel, from, to, id) {
   return h + `</div>`;
 }
 
-function walkStyle(x) { return x._near ? { color: '#00897b', weight: 5, opacity: .95 } : { color: '#e36c09', weight: 4, opacity: .9, dashArray: '2 7', lineCap: 'round' }; }
+function walkStyle(x) { return { color: x._near ? '#00897b' : '#e36c09', weight: 5, opacity: .95, dashArray: '2 7', lineCap: 'round' }; }
 const MODE = {
   cerca: ['CERCA DEL METRO', '#00897b'], pie: ['A PIE (13–15 MIN)', '#e36c09'],
   micro: ['EN MICRO', '#5e35b1'], fuera: ['FUERA DE ALCANCE', '#7a7a7a'],
@@ -447,7 +447,7 @@ function viewComuna(id) {
       if (x._mode === 'micro') {
         const s = drawBus(g, pick(x._bus, state.alt[x.id]), st, x); stopM[x.id + '|s'] = s.sube; stopM[x.id + '|b'] = s.baja;
       } else if (x._mode === 'fuera') {
-        L_.polyline([[st.lat, st.lon], [x.lat, x.lon]], { pane: 'rutas', color: '#888', weight: 2, opacity: .6, dashArray: '3 8' })
+        L_.polyline([[st.lat, st.lon], [x.lat, x.lon]], { pane: 'rutas', color: '#9aa3ae', weight: 2, opacity: .7 })
           .bindTooltip(`${x._letter}: fuera de alcance (≈${dec((x._walk.m / 1000).toFixed(1))} km del Metro ${esc(st.short)})`, { sticky: true }).addTo(g);
       } else if (x._walk.g) {
         L_.polyline(x._walk.g.map(ll), { pane: 'rutas', ...walkStyle(x) }).bindTooltip(`Metro ${esc(st.short)} → ${x._letter}: ${fmt(x._walk.m)} m a pie (~${x._walk.min} min)`, { sticky: true }).addTo(g);
@@ -464,7 +464,7 @@ function viewComuna(id) {
       const n = i + 1; let mid;
       if (l.kind === 'pie') {
         const geo = l.w.g ? l.w.g.map(ll) : [[l.from.lat, l.from.lon], [l.to.lat, l.to.lon]];
-        L_.polyline(geo, { pane: 'rutas', color: l.back ? '#5d6878' : '#1f4e79', weight: 4, opacity: .9, dashArray: l.back ? '6 6' : null })
+        L_.polyline(geo, { pane: 'rutas', color: l.back ? '#5d6878' : '#1f4e79', weight: 5, opacity: .95, dashArray: '2 7', lineCap: 'round' })
           .bindTooltip(`Paso ${n}: a pie ${fmt(l.w.m)} m (~${l.w.min} min)`, { sticky: true }).addTo(g);
         mid = geo[Math.floor(geo.length / 2)];
       } else if (l.kind === 'micro') {
@@ -472,7 +472,7 @@ function viewComuna(id) {
         const s = drawBus(g, b, l.from, l.to, l.back ? '#5d6878' : '#1f4e79'); stopM['leg' + i + '|s'] = s.sube; stopM['leg' + i + '|b'] = s.baja;
         mid = ll(b.trazado[Math.floor(b.trazado.length / 3)]);
       } else if (l.kind === 'sinVuelta') {
-        L_.polyline([[l.from.lat, l.from.lon], [l.to.lat, l.to.lon]], { pane: 'rutas', color: '#888', weight: 3, opacity: .8, dashArray: '8 8' }).addTo(g);
+        L_.polyline([[l.from.lat, l.from.lon], [l.to.lat, l.to.lon]], { pane: 'rutas', color: '#9aa3ae', weight: 2, opacity: .7 }).addTo(g);
         mid = [(l.from.lat + l.to.lat) / 2, (l.from.lon + l.to.lon) / 2];
       } else { // metro
         mid = [(l.from.lat + l.to.lat) / 2, (l.from.lon + l.to.lon) / 2];
@@ -534,7 +534,7 @@ function viewComuna(id) {
     const fu = k.clin.filter(x => x._mode === 'fuera');
     if (fu.length) html += `<div class="ctitle">Fuera de alcance (no incluidas)</div>` + fu.map(x => `<div class="kv">${x._letter}. ${esc(x.nombre)} · ≈${dec((x._walk.m / 1000).toFixed(1))} km del Metro ${esc(x._st.short)}</div>`).join('');
   } else {
-    html += `<div class="legend"><span class="ln"><span class="sw" style="background:#00897b"></span>a pie ≤${D.meta.minutosCercaMetro} min</span><span class="ln"><span class="sw" style="background:#e36c09"></span>a pie ≤${MAX_PIE} min</span><span class="ln"><span class="sw" style="background:#f48fb1;box-shadow:0 0 0 1.5px #4a5563"></span>🚌 micro</span><span class="ln"><span class="sw" style="background:#cc0000;box-shadow:0 0 0 2px #1b2330"></span>🚇 Metro</span><span class="ln">▲ sube ▼ baja</span><span class="ln"><span class="sw" style="background:repeating-linear-gradient(90deg,#888 0 3px,transparent 3px 8px)"></span>fuera de alcance</span></div>`;
+    html += `<div class="legend"><span class="ln"><span class="sw" style="background:radial-gradient(circle,#00897b 2px,transparent 2.5px) 0 50%/7px 100% repeat-x"></span>a pie ≤${D.meta.minutosCercaMetro} min</span><span class="ln"><span class="sw" style="background:radial-gradient(circle,#e36c09 2px,transparent 2.5px) 0 50%/7px 100% repeat-x"></span>a pie ≤${MAX_PIE} min</span><span class="ln"><span class="sw" style="background:#f48fb1;box-shadow:0 0 0 1.5px #4a5563"></span>🚌 micro</span><span class="ln"><span class="sw" style="background:#cc0000;box-shadow:0 0 0 2px #1b2330"></span>🚇 Metro</span><span class="ln">▲ sube ▼ baja</span><span class="ln"><span class="sw" style="background:#9aa3ae;height:2px"></span>fuera de alcance</span></div>`;
     for (const x of k.clin) {
       const t = T[x.tipo] || { label: x.tipo, color: '#555' };
       const lines = (G.estaciones.find(s => s.nombre === x._st.short) || { lineas: [] }).lineas;
